@@ -11,7 +11,7 @@ use rocket::{FromForm, FromFormField};
 
 use iso8601_timestamp::Timestamp;
 
-use super::{Channel, Embed, File, Member, MessageWebhook, User, Webhook, RE_COLOUR};
+use super::{Channel, Embed, File, Member, MessageWebhook, Metadata, User, Webhook, RE_COLOUR};
 
 auto_derived_partial!(
     /// Message
@@ -463,6 +463,36 @@ impl From<SystemMessage> for String {
     }
 }
 
+/// What a message without text shared, for its notification: "Shared an
+/// image", "Shared 3 files", and so on. `None` if there are no attachments.
+pub fn describe_attachments(files: &[File]) -> Option<String> {
+    let first = files.first()?;
+    let count = files.len();
+
+    let kind = |file: &File| match file.metadata {
+        Metadata::Image { .. } => "image",
+        Metadata::Video { .. } => "video",
+        Metadata::Audio => "audio",
+        Metadata::File | Metadata::Text => "file",
+    };
+
+    let first_kind = kind(first);
+    if files.iter().any(|file| kind(file) != first_kind) {
+        return Some(format!("Shared {count} attachments"));
+    }
+
+    Some(match (first_kind, count) {
+        ("image", 1) => "Shared an image".to_string(),
+        ("video", 1) => "Shared a video".to_string(),
+        ("audio", 1) => "Shared an audio file".to_string(),
+        (_, 1) => "Shared a file".to_string(),
+        ("image", n) => format!("Shared {n} images"),
+        ("video", n) => format!("Shared {n} videos"),
+        ("audio", n) => format!("Shared {n} audio files"),
+        (_, n) => format!("Shared {n} files"),
+    })
+}
+
 impl PushNotification {
     /// Create a new notification from a given message, author and channel ID
     pub async fn from(msg: Message, author: Option<MessageAuthor<'_>>, channel: Channel) -> Self {
@@ -486,11 +516,17 @@ impl PushNotification {
 
         let body = if let Some(ref sys) = msg.system {
             sys.clone().into()
-        } else if let Some(ref text) = msg.content {
+        } else if let Some(text) = msg.content.as_ref().filter(|text| !text.trim().is_empty()) {
             text.clone()
+        } else if let Some(text) = msg
+            .attachments
+            .as_ref()
+            .and_then(|files| describe_attachments(files))
+        {
+            text
         } else if let Some(text) = msg.embeds.as_ref().and_then(|embeds| match embeds.first() {
-            Some(Embed::Image(_)) => Some("Sent an image".to_string()),
-            Some(Embed::Video(_)) => Some("Sent a video".to_string()),
+            Some(Embed::Image(_)) => Some("Shared an image".to_string()),
+            Some(Embed::Video(_)) => Some("Shared a video".to_string()),
             Some(Embed::Text(e)) => e
                 .description
                 .clone()
@@ -527,5 +563,50 @@ impl PushNotification {
             channel,
             quiet: false,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{describe_attachments, File};
+
+    fn file(metadata: serde_json::Value) -> File {
+        serde_json::from_value(serde_json::json!({
+            "_id": "id",
+            "tag": "attachments",
+            "filename": "x",
+            "metadata": metadata,
+            "content_type": "application/octet-stream",
+            "size": 1
+        }))
+        .unwrap()
+    }
+
+    fn image() -> File {
+        file(serde_json::json!({ "type": "Image", "width": 1, "height": 1 }))
+    }
+
+    fn video() -> File {
+        file(serde_json::json!({ "type": "Video", "width": 1, "height": 1 }))
+    }
+
+    #[test]
+    fn describes_what_was_shared() {
+        assert_eq!(describe_attachments(&[]), None);
+        assert_eq!(describe_attachments(&[image()]).unwrap(), "Shared an image");
+        assert_eq!(describe_attachments(&[image(), image()]).unwrap(), "Shared 2 images");
+        assert_eq!(describe_attachments(&[video()]).unwrap(), "Shared a video");
+        assert_eq!(
+            describe_attachments(&[file(serde_json::json!({ "type": "Audio" }))]).unwrap(),
+            "Shared an audio file"
+        );
+        assert_eq!(
+            describe_attachments(&[file(serde_json::json!({ "type": "File" }))]).unwrap(),
+            "Shared a file"
+        );
+        assert_eq!(
+            describe_attachments(&[image(), video()]).unwrap(),
+            "Shared 2 attachments"
+        );
     }
 }
