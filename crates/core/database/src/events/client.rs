@@ -241,6 +241,12 @@ pub enum EventV1 {
         update: UserSettings,
     },
 
+    /// The feature flags turned on for this user changed
+    FeatureFlags {
+        /// Keys of every flag now on for the user
+        flags: Vec<String>,
+    },
+
     /// User has been platform banned or deleted their account
     ///
     /// Clients should remove the following associated data:
@@ -399,6 +405,7 @@ impl EventV1 {
             | DeleteAllSessions { .. }
             | UserRelationship { .. }
             | UserSettingsUpdate { .. }
+            | FeatureFlags { .. }
             | UserSlowmodes { .. }
             | UserMoveVoiceChannel { .. }
             | ChannelCreate(Channel::DirectMessage { .. } | Channel::Group { .. })

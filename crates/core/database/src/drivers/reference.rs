@@ -4,7 +4,7 @@ use futures::lock::Mutex;
 
 use crate::{
     Account, AccountInvite, AuditLogEntry, Bot, Channel, ChannelCompositeKey, ChannelUnread,
-    DiscoverBan, DiscoverRequest, DiscoverRequestType, Emoji, File, FileHash, Invite, MFATicket,
+    DiscoverBan, DiscoverRequest, DiscoverRequestType, Emoji, FeatureFlagState, File, FileHash, Invite, MFATicket,
     Member, MemberCompositeKey, Message, NotificationPrefs, PolicyChange, RatelimitEvent, Report, Server, ServerBan,
     Session, Snapshot, User, UserSettings, Webhook,
 };
@@ -20,6 +20,7 @@ database_derived!(
         pub channel_unreads: Arc<Mutex<HashMap<ChannelCompositeKey, ChannelUnread>>>,
         pub channel_webhooks: Arc<Mutex<HashMap<String, Webhook>>>,
         pub emojis: Arc<Mutex<HashMap<String, Emoji>>>,
+        pub feature_flags: Arc<Mutex<HashMap<String, FeatureFlagState>>>,
         pub discover_requests: Arc<Mutex<HashMap<(DiscoverRequestType, String), DiscoverRequest>>>,
         pub discover_bans: Arc<Mutex<HashMap<String, DiscoverBan>>>,
         pub file_hashes: Arc<Mutex<HashMap<String, FileHash>>>,
