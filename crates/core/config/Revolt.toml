@@ -233,6 +233,12 @@ mass_mentions_send_notifications = true
 # Can role/everyone pings be used at all
 mass_mentions_enabled = true
 
+[features.flags]
+# Feature flags are managed in-app by holders of this role id in this server,
+# and by the server's owner. Leave empty to let nobody manage them.
+admin_server = ""
+admin_role = ""
+
 [features.limits]
 
 [features.limits.global]

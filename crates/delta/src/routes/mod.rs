@@ -7,6 +7,7 @@ use rocket::{Build, Rocket};
 mod bots;
 mod channels;
 mod customisation;
+mod flags;
 mod invites;
 mod onboard;
 mod policy;
@@ -35,6 +36,7 @@ pub fn mount(config: Settings, mut rocket: Rocket<Build>) -> Rocket<Build> {
             "/servers" => servers::routes(),
             "/invites" => invites::routes(),
             "/custom" => customisation::routes(),
+            "/flags" => flags::routes(),
             "/safety" => safety::routes(),
             "/auth/account" => account::routes(),
             "/auth/session" => session::routes(),
@@ -56,6 +58,7 @@ pub fn mount(config: Settings, mut rocket: Rocket<Build>) -> Rocket<Build> {
             "/servers" => servers::routes(),
             "/invites" => invites::routes(),
             "/custom" => customisation::routes(),
+            "/flags" => flags::routes(),
             "/safety" => safety::routes(),
             "/auth/account" => account::routes(),
             "/auth/session" => session::routes(),

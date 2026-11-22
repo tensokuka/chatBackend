@@ -411,6 +411,19 @@ pub struct Features {
 
     #[serde(default)]
     pub advanced: FeaturesAdvanced,
+
+    #[serde(default)]
+    pub flags: FeatureFlagAdmins,
+}
+
+/// Who may manage feature flags: holders of `admin_role` in `admin_server`,
+/// and that server's owner
+#[derive(Deserialize, Debug, Clone, Default)]
+pub struct FeatureFlagAdmins {
+    #[serde(default)]
+    pub admin_server: String,
+    #[serde(default)]
+    pub admin_role: String,
 }
 
 #[derive(Deserialize, Debug, Clone)]

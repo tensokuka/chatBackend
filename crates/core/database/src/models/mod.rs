@@ -9,6 +9,7 @@ mod channel_webhooks;
 mod channels;
 mod discover_requests;
 mod emojis;
+mod feature_flags;
 mod file_hashes;
 mod files;
 mod messages;
@@ -36,6 +37,7 @@ pub use channel_webhooks::*;
 pub use channels::*;
 pub use discover_requests::*;
 pub use emojis::*;
+pub use feature_flags::*;
 pub use file_hashes::*;
 pub use files::*;
 pub use messages::*;
@@ -68,6 +70,7 @@ pub trait AbstractDatabase:
     + channel_unreads::AbstractChannelUnreads
     + channel_webhooks::AbstractWebhooks
     + emojis::AbstractEmojis
+    + feature_flags::AbstractFeatureFlags
     + file_hashes::AbstractAttachmentHashes
     + files::AbstractAttachments
     + messages::AbstractMessages
