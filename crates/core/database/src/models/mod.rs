@@ -3,6 +3,7 @@ mod accounts;
 mod admin_migrations;
 mod audit_logs;
 mod bots;
+mod calendar;
 mod channel_invites;
 mod channel_unreads;
 mod channel_webhooks;
@@ -31,6 +32,7 @@ pub use accounts::*;
 pub use admin_migrations::*;
 pub use audit_logs::*;
 pub use bots::*;
+pub use calendar::*;
 pub use channel_invites::*;
 pub use channel_unreads::*;
 pub use channel_webhooks::*;
@@ -67,6 +69,7 @@ pub trait AbstractDatabase:
     + bots::AbstractBots
     + channels::AbstractChannels
     + channel_invites::AbstractChannelInvites
+    + calendar::AbstractCalendar
     + channel_unreads::AbstractChannelUnreads
     + channel_webhooks::AbstractWebhooks
     + emojis::AbstractEmojis

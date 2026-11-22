@@ -1,6 +1,7 @@
 mod accounts;
 mod audit_logs;
 mod bots;
+mod calendar;
 mod channel_invites;
 mod channel_unreads;
 mod channel_webhooks;
@@ -24,6 +25,7 @@ mod users;
 pub use accounts::*;
 pub use audit_logs::*;
 pub use bots::*;
+pub use calendar::*;
 pub use channel_invites::*;
 pub use channel_unreads::*;
 pub use channel_webhooks::*;

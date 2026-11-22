@@ -1,6 +1,7 @@
 use std::{collections::HashMap, sync::Arc};
 
 use futures::lock::Mutex;
+use revolt_models::v0::{CalendarEvent, CalendarRsvp, CalendarRsvpKey, CalendarSettings};
 
 use crate::{
     Account, AccountInvite, AuditLogEntry, Bot, Channel, ChannelCompositeKey, ChannelUnread,
@@ -15,6 +16,9 @@ database_derived!(
     pub struct ReferenceDb {
         pub audit_logs: Arc<Mutex<HashMap<String, AuditLogEntry>>>,
         pub bots: Arc<Mutex<HashMap<String, Bot>>>,
+        pub calendar_events: Arc<Mutex<HashMap<String, CalendarEvent>>>,
+        pub calendar_rsvps: Arc<Mutex<HashMap<CalendarRsvpKey, CalendarRsvp>>>,
+        pub calendar_settings: Arc<Mutex<HashMap<String, CalendarSettings>>>,
         pub channels: Arc<Mutex<HashMap<String, Channel>>>,
         pub channel_invites: Arc<Mutex<HashMap<String, Invite>>>,
         pub channel_unreads: Arc<Mutex<HashMap<ChannelCompositeKey, ChannelUnread>>>,

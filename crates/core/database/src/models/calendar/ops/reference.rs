@@ -1,0 +1,107 @@
+use revolt_models::v0::{CalendarEvent, CalendarRsvp, CalendarRsvpKey, CalendarSettings};
+use revolt_result::Result;
+
+use crate::{event_in_range, ReferenceDb};
+
+use super::AbstractCalendar;
+
+#[async_trait]
+impl AbstractCalendar for ReferenceDb {
+    async fn insert_calendar_event(&self, event: &CalendarEvent) -> Result<()> {
+        let mut events = self.calendar_events.lock().await;
+        if events.contains_key(&event.id) {
+            return Err(create_database_error!("insert", "calendar_events"));
+        }
+        events.insert(event.id.clone(), event.clone());
+        Ok(())
+    }
+
+    async fn fetch_calendar_event(&self, id: &str) -> Result<CalendarEvent> {
+        self.calendar_events
+            .lock()
+            .await
+            .get(id)
+            .cloned()
+            .ok_or_else(|| create_error!(NotFound))
+    }
+
+    async fn fetch_calendar_events(
+        &self,
+        server: &str,
+        from: Option<i64>,
+        to: Option<i64>,
+    ) -> Result<Vec<CalendarEvent>> {
+        let mut events: Vec<CalendarEvent> = self
+            .calendar_events
+            .lock()
+            .await
+            .values()
+            .filter(|event| event.server == server && event_in_range(event, from, to))
+            .cloned()
+            .collect();
+        events.sort_by_key(|event| event.start);
+        Ok(events)
+    }
+
+    async fn update_calendar_event(&self, event: &CalendarEvent) -> Result<()> {
+        self.calendar_events
+            .lock()
+            .await
+            .insert(event.id.clone(), event.clone());
+        Ok(())
+    }
+
+    async fn delete_calendar_event(&self, id: &str) -> Result<()> {
+        self.calendar_rsvps
+            .lock()
+            .await
+            .retain(|key, _| key.event != id);
+        self.calendar_events.lock().await.remove(id);
+        Ok(())
+    }
+
+    async fn set_calendar_rsvp(&self, rsvp: &CalendarRsvp) -> Result<()> {
+        self.calendar_rsvps
+            .lock()
+            .await
+            .insert(rsvp.id.clone(), rsvp.clone());
+        Ok(())
+    }
+
+    async fn delete_calendar_rsvp(&self, key: &CalendarRsvpKey) -> Result<()> {
+        self.calendar_rsvps.lock().await.remove(key);
+        Ok(())
+    }
+
+    async fn fetch_calendar_rsvps(&self, events: &[String]) -> Result<Vec<CalendarRsvp>> {
+        Ok(self
+            .calendar_rsvps
+            .lock()
+            .await
+            .values()
+            .filter(|rsvp| events.contains(&rsvp.id.event))
+            .cloned()
+            .collect())
+    }
+
+    async fn fetch_calendar_settings(&self, server: &str) -> Result<CalendarSettings> {
+        Ok(self
+            .calendar_settings
+            .lock()
+            .await
+            .get(server)
+            .cloned()
+            .unwrap_or_else(|| CalendarSettings {
+                server: server.to_string(),
+                ..Default::default()
+            }))
+    }
+
+    async fn set_calendar_settings(&self, settings: &CalendarSettings) -> Result<()> {
+        self.calendar_settings
+            .lock()
+            .await
+            .insert(settings.server.clone(), settings.clone());
+        Ok(())
+    }
+}

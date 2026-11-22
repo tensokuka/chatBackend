@@ -14,7 +14,13 @@ use crate::{
 /// How long stored flag states are reused before being read again. Edits
 /// made through this process take effect immediately; other processes
 /// (crond, pushd, other API instances) catch up within this time.
-const CACHE_TTL: Duration = Duration::from_secs(10);
+///
+/// Off in tests, where each test has its own database in one process.
+const CACHE_TTL: Duration = if cfg!(feature = "test") {
+    Duration::ZERO
+} else {
+    Duration::from_secs(10)
+};
 
 type Cached = Option<(Instant, Arc<Vec<FeatureFlagState>>)>;
 
