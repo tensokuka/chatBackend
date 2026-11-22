@@ -26,7 +26,7 @@ struct MigrationInfo {
     revision: i32,
 }
 
-pub const LATEST_REVISION: i32 = 56; // MUST BE +1 to last migration
+pub const LATEST_REVISION: i32 = 57; // MUST BE +1 to last migration
 
 pub async fn migrate_database(db: &MongoDb) {
     let migrations = db.col::<Document>("migrations");
@@ -1648,6 +1648,30 @@ pub async fn run_migrations(db: &MongoDb, revision: i32) -> i32 {
         }
 
         info!("Copied notification settings for {copied} users");
+    }
+
+    if revision <= 56 {
+        info!("Running migration [revision 56 / 22-11-2026]: Calendar indexes");
+
+        db.db()
+            .run_command(doc! {
+                "createIndexes": "calendar_events",
+                "indexes": [
+                    { "key": { "server": 1_i32, "start": 1_i32 }, "name": "server_start" }
+                ]
+            })
+            .await
+            .expect("Failed to create calendar_events index");
+
+        db.db()
+            .run_command(doc! {
+                "createIndexes": "calendar_rsvps",
+                "indexes": [
+                    { "key": { "_id.event": 1_i32 }, "name": "event" }
+                ]
+            })
+            .await
+            .expect("Failed to create calendar_rsvps index");
     }
 
     // Reminder to update LATEST_REVISION when adding new migrations.

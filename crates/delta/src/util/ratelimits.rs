@@ -26,6 +26,7 @@ impl<'a> RatelimitResolver<Request<'a>> for DeltaRatelimits {
                     ("users", None)
                 }
                 ("bots", _, _) => ("bots", None),
+                ("calendar", _, _) => ("calendar", None),
                 ("channels", Some(id), _) => {
                     if request.method() == Method::Post {
                         if let Some("messages") = extra {
@@ -58,6 +59,7 @@ impl<'a> RatelimitResolver<Request<'a>> for DeltaRatelimits {
             "user_edit" => 2,
             "users" => 20,
             "bots" => 10,
+            "calendar" => 30,
             "messaging" => 10,
             "channels" => 15,
             "servers" => 5,

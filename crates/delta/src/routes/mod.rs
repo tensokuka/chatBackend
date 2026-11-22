@@ -5,6 +5,7 @@ pub use rocket::response::Redirect;
 use rocket::{Build, Rocket};
 
 mod bots;
+mod calendar;
 mod channels;
 mod customisation;
 mod flags;
@@ -37,6 +38,7 @@ pub fn mount(config: Settings, mut rocket: Rocket<Build>) -> Rocket<Build> {
             "/invites" => invites::routes(),
             "/custom" => customisation::routes(),
             "/flags" => flags::routes(),
+            "/calendar" => calendar::routes(),
             "/safety" => safety::routes(),
             "/auth/account" => account::routes(),
             "/auth/session" => session::routes(),
@@ -59,6 +61,7 @@ pub fn mount(config: Settings, mut rocket: Rocket<Build>) -> Rocket<Build> {
             "/invites" => invites::routes(),
             "/custom" => customisation::routes(),
             "/flags" => flags::routes(),
+            "/calendar" => calendar::routes(),
             "/safety" => safety::routes(),
             "/auth/account" => account::routes(),
             "/auth/session" => session::routes(),

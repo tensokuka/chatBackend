@@ -20,6 +20,8 @@ rocket-impl = ["rocket", "schemars", "revolt_okapi", "revolt_rocket_okapi"]
 axum-impl = ["axum", "revolt-result/axum", "utoipa"]
 redis-is-patched = ["revolt-presence/redis-is-patched"]
 voice = ["livekit-api", "livekit-protocol", "livekit-runtime"]
+# Turns off caches that would leak state between tests in one process
+test = []
 
 # Default Features
 default = ["mongodb", "tokio-runtime", "tasks"]
