@@ -1,4 +1,6 @@
-use revolt_models::v0::{CalendarEvent, CalendarRsvp, CalendarRsvpKey, CalendarSettings};
+use revolt_models::v0::{
+    CalendarEvent, CalendarRsvp, CalendarRsvpKey, CalendarSettings, CalendarVote,
+};
 use revolt_result::Result;
 
 #[cfg(feature = "mongodb")]
@@ -24,7 +26,7 @@ pub trait AbstractCalendar: Sync + Send {
     /// Replace a stored event
     async fn update_calendar_event(&self, event: &CalendarEvent) -> Result<()>;
 
-    /// Delete an event and its RSVPs
+    /// Delete an event with its RSVPs and votes
     async fn delete_calendar_event(&self, id: &str) -> Result<()>;
 
     /// Create or replace an RSVP
@@ -35,6 +37,18 @@ pub trait AbstractCalendar: Sync + Send {
 
     /// Every RSVP to the given events
     async fn fetch_calendar_rsvps(&self, events: &[String]) -> Result<Vec<CalendarRsvp>>;
+
+    /// Create or replace a vote
+    async fn set_calendar_vote(&self, vote: &CalendarVote) -> Result<()>;
+
+    /// Delete a vote
+    async fn delete_calendar_vote(&self, key: &CalendarRsvpKey) -> Result<()>;
+
+    /// Every vote on the given events
+    async fn fetch_calendar_votes(&self, events: &[String]) -> Result<Vec<CalendarVote>>;
+
+    /// Proposals on any of the given servers
+    async fn fetch_calendar_proposals(&self, servers: &[String]) -> Result<Vec<CalendarEvent>>;
 
     /// A server's calendar settings (defaults if never set)
     async fn fetch_calendar_settings(&self, server: &str) -> Result<CalendarSettings>;

@@ -233,6 +233,7 @@ impl Server {
         .p(self.id.clone())
         .await;
 
+        crate::delete_server_calendar(db, &self.id).await.ok();
         db.delete_server(&self.id).await
     }
 

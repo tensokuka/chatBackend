@@ -27,6 +27,8 @@ impl<'a> RatelimitResolver<Request<'a>> for DeltaRatelimits {
                 }
                 ("bots", _, _) => ("bots", None),
                 ("calendar", _, _) => ("calendar", None),
+                // Own bucket, so the client's startup burst can't starve it
+                ("flags", _, _) => ("flags", None),
                 ("channels", Some(id), _) => {
                     if request.method() == Method::Post {
                         if let Some("messages") = extra {
@@ -60,6 +62,7 @@ impl<'a> RatelimitResolver<Request<'a>> for DeltaRatelimits {
             "users" => 20,
             "bots" => 10,
             "calendar" => 30,
+            "flags" => 20,
             "messaging" => 10,
             "channels" => 15,
             "servers" => 5,

@@ -379,3 +379,313 @@ async fn non_hosts_cannot_edit() {
     let response = send(&harness, &member_session.token, "DELETE", &path, None).await;
     assert_eq!(response.status(), Status::Forbidden);
 }
+
+async fn server_with_members(
+    harness: &TestHarness,
+    count: usize,
+) -> (
+    revolt_database::Server,
+    Vec<revolt_database::Channel>,
+    Vec<(String, revolt_database::User)>,
+) {
+    let (_, owner_session, owner) = harness.new_user().await;
+    let (server, channels) = harness.new_server(&owner).await;
+    let mut users = vec![(owner_session.token, owner)];
+    for _ in 1..count {
+        let (_, session, user) = harness.new_user().await;
+        users.push((session.token, user));
+    }
+    for (_, user) in &users {
+        Member::create(&harness.db, &server, user, None)
+            .await
+            .expect("member");
+    }
+    let ids: Vec<&str> = users.iter().map(|(_, user)| user.id.as_str()).collect();
+    make_testers(harness, &ids).await;
+    (server, channels, users)
+}
+
+fn new_proposal(server: &str) -> serde_json::Value {
+    json!({
+        "server": server,
+        "title": "Game night",
+        "timezone": "America/Chicago",
+        "slots": [
+            { "start": 1_800_000_000_000_i64, "end": 1_800_010_800_000_i64 },
+            { "start": 1_800_086_400_000_i64 },
+        ],
+        "capacity": 1,
+        "announce": true,
+    })
+}
+
+#[rocket::async_test]
+async fn proposals_vote_confirm_and_reopen() {
+    let harness = TestHarness::new().await;
+    let (server, channels, users) = server_with_members(&harness, 3).await;
+    let [(owner, _), (member, member_user), (other, other_user)] = &users[..] else {
+        unreachable!()
+    };
+
+    // Announcements go to the events channel
+    let settings = format!("/calendar/servers/{}/settings", server.id);
+    let response = send(
+        &harness,
+        owner,
+        "PATCH",
+        &settings,
+        Some(json!({ "events_channel": channels[0].id() })),
+    )
+    .await;
+    assert_eq!(response.status(), Status::Ok);
+
+    // A proposal can't also have a date
+    let mut body = new_proposal(&server.id);
+    body["start"] = json!(1_800_000_000_000_i64);
+    let response = send(&harness, member, "POST", "/calendar/events", Some(body)).await;
+    assert_eq!(response.status(), Status::BadRequest);
+
+    let response = send(
+        &harness,
+        member,
+        "POST",
+        "/calendar/events",
+        Some(new_proposal(&server.id)),
+    )
+    .await;
+    assert_eq!(response.status(), Status::Ok);
+    let event: v0::CalendarEvent = response.into_json().await.expect("event");
+    assert_eq!(event.status, v0::CalendarEventStatus::Proposed);
+    assert_eq!(event.slots.len(), 2);
+    let (first, second) = (event.slots[0].id.clone(), event.slots[1].id.clone());
+    let path = format!("/calendar/events/{}", event.id);
+
+    // The announcement was posted by the creator, with a link to the event
+    let response = send(
+        &harness,
+        owner,
+        "GET",
+        &format!("/channels/{}/messages", channels[0].id()),
+        None,
+    )
+    .await;
+    let messages: Vec<v0::Message> = response.into_json().await.expect("messages");
+    let announcement = messages
+        .iter()
+        .find(|m| {
+            m.content
+                .as_deref()
+                .is_some_and(|c| c.contains(&format!("/calendar/event/{}", event.id)))
+        })
+        .expect("announcement");
+    assert_eq!(announcement.author, member_user.id);
+
+    // Everyone still has to vote
+    let response = send(&harness, other, "GET", "/calendar/summary", None).await;
+    let summary: v0::CalendarSummary = response.into_json().await.expect("summary");
+    assert_eq!(summary.needs_vote, vec![event.id.clone()]);
+
+    // No RSVPs while voting; votes only on real slots
+    let response = send(
+        &harness,
+        other,
+        "PUT",
+        &format!("{path}/rsvp"),
+        Some(json!({ "status": "going" })),
+    )
+    .await;
+    assert_eq!(response.status(), Status::BadRequest);
+    let response = send(
+        &harness,
+        other,
+        "PUT",
+        &format!("{path}/vote"),
+        Some(json!({ "choices": { "nope": "yes" } })),
+    )
+    .await;
+    assert_eq!(response.status(), Status::BadRequest);
+
+    for (token, first_choice) in [(other, "yes"), (owner, "yes"), (member, "maybe")] {
+        let response = send(
+            &harness,
+            token,
+            "PUT",
+            &format!("{path}/vote"),
+            Some(json!({ "choices": { &first: first_choice, &second: "no" } })),
+        )
+        .await;
+        assert_eq!(response.status(), Status::Ok);
+    }
+    let response = send(&harness, other, "GET", "/calendar/summary", None).await;
+    let summary: v0::CalendarSummary = response.into_json().await.expect("summary");
+    assert!(summary.needs_vote.is_empty());
+
+    // Suggestions are off: only hosts add dates
+    let slots = format!("{path}/slots");
+    let slot = json!({ "start": 1_800_172_800_000_i64 });
+    let response = send(&harness, other, "POST", &slots, Some(slot.clone())).await;
+    assert_eq!(response.status(), Status::Forbidden);
+    let response = send(&harness, member, "POST", &slots, Some(slot)).await;
+    assert_eq!(response.status(), Status::Ok);
+    let with_third: v0::CalendarEvent = response.into_json().await.expect("event");
+    assert_eq!(with_third.slots.len(), 3);
+    let third = &with_third.slots[2].id;
+    let response = send(&harness, other, "DELETE", &format!("{slots}/{third}"), None).await;
+    assert_eq!(response.status(), Status::Forbidden);
+    let response = send(
+        &harness,
+        member,
+        "DELETE",
+        &format!("{slots}/{third}"),
+        None,
+    )
+    .await;
+    assert_eq!(response.status(), Status::Ok);
+
+    // Only hosts confirm
+    let confirm = format!("{path}/confirm");
+    let response = send(
+        &harness,
+        other,
+        "POST",
+        &confirm,
+        Some(json!({ "slot": &first })),
+    )
+    .await;
+    assert_eq!(response.status(), Status::Forbidden);
+
+    let response = send(
+        &harness,
+        member,
+        "POST",
+        &confirm,
+        Some(json!({ "slot": &first })),
+    )
+    .await;
+    assert_eq!(response.status(), Status::Ok);
+    let confirmed: v0::CalendarEventResponse = response.into_json().await.expect("event");
+    assert_eq!(confirmed.event.status, v0::CalendarEventStatus::Confirmed);
+    assert_eq!(confirmed.event.start, Some(1_800_000_000_000));
+
+    // Votes became RSVPs; capacity 1 means the second "yes" is a Maybe
+    let status_of = |user: &str| {
+        confirmed
+            .rsvps
+            .iter()
+            .find(|rsvp| rsvp.id.user == user)
+            .map(|rsvp| rsvp.status)
+    };
+    assert_eq!(
+        status_of(&other_user.id),
+        Some(v0::CalendarRsvpStatus::Going)
+    );
+    assert_eq!(
+        status_of(&users[0].1.id),
+        Some(v0::CalendarRsvpStatus::Maybe)
+    );
+    assert_eq!(
+        status_of(&member_user.id),
+        Some(v0::CalendarRsvpStatus::Maybe)
+    );
+
+    // Voting is over
+    let response = send(
+        &harness,
+        other,
+        "PUT",
+        &format!("{path}/vote"),
+        Some(json!({ "choices": { &first: "no" } })),
+    )
+    .await;
+    assert_eq!(response.status(), Status::BadRequest);
+
+    // Reopening goes back to voting and clears RSVPs, keeping votes
+    let response = send(&harness, member, "POST", &format!("{path}/reopen"), None).await;
+    assert_eq!(response.status(), Status::Ok);
+    let response = send(&harness, other, "GET", &path, None).await;
+    let reopened: v0::CalendarEventResponse = response.into_json().await.expect("event");
+    assert_eq!(reopened.event.status, v0::CalendarEventStatus::Proposed);
+    assert!(reopened.rsvps.is_empty());
+    assert_eq!(reopened.votes.len(), 3);
+}
+
+#[rocket::async_test]
+async fn leaving_drops_answers() {
+    use revolt_database::RemovalIntention;
+
+    let harness = TestHarness::new().await;
+    let (server, _, users) = server_with_members(&harness, 2).await;
+    let [(owner, _), (member, member_user)] = &users[..] else {
+        unreachable!()
+    };
+
+    let response = send(
+        &harness,
+        owner,
+        "POST",
+        "/calendar/events",
+        Some(new_proposal(&server.id)),
+    )
+    .await;
+    let proposal: v0::CalendarEvent = response.into_json().await.expect("event");
+    let response = send(
+        &harness,
+        owner,
+        "POST",
+        "/calendar/events",
+        Some(new_event(&server.id)),
+    )
+    .await;
+    let fixed: v0::CalendarEvent = response.into_json().await.expect("event");
+
+    let first = &proposal.slots[0].id;
+    send(
+        &harness,
+        member,
+        "PUT",
+        &format!("/calendar/events/{}/vote", proposal.id),
+        Some(json!({ "choices": { first: "yes" } })),
+    )
+    .await;
+    send(
+        &harness,
+        member,
+        "PUT",
+        &format!("/calendar/events/{}/rsvp", fixed.id),
+        Some(json!({ "status": "going" })),
+    )
+    .await;
+
+    let ids = [proposal.id.clone(), fixed.id.clone()];
+    assert_eq!(
+        harness.db.fetch_calendar_votes(&ids).await.unwrap().len(),
+        1
+    );
+    assert_eq!(
+        harness.db.fetch_calendar_rsvps(&ids).await.unwrap().len(),
+        1
+    );
+
+    let membership = harness
+        .db
+        .fetch_member(&server.id, &member_user.id)
+        .await
+        .expect("member");
+    membership
+        .remove(&harness.db, &server, RemovalIntention::Leave, true)
+        .await
+        .expect("leave");
+
+    assert!(harness
+        .db
+        .fetch_calendar_votes(&ids)
+        .await
+        .unwrap()
+        .is_empty());
+    assert!(harness
+        .db
+        .fetch_calendar_rsvps(&ids)
+        .await
+        .unwrap()
+        .is_empty());
+}

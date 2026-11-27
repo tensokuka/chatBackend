@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 #[cfg(feature = "validator")]
 use validator::Validate;
 
@@ -43,6 +45,9 @@ auto_derived!(
         /// End, in Unix milliseconds
         #[serde(skip_serializing_if = "Option::is_none")]
         pub end: Option<i64>,
+        /// Member who suggested it, if not a host
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub suggested_by: Option<String>,
     }
 
     /// An event on a server's calendar
@@ -79,6 +84,18 @@ auto_derived!(
         /// Candidate dates, while proposed
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         pub slots: Vec<CalendarSlot>,
+        /// Whether members may suggest more dates
+        #[serde(default)]
+        pub allow_suggestions: bool,
+        /// When voting closes, in Unix milliseconds
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub vote_deadline: Option<i64>,
+        /// The candidate date that was picked
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub confirmed_slot: Option<String>,
+        /// Whether changes are announced in the server's events channel
+        #[serde(default)]
+        pub announce: bool,
         /// Start, once the date is set
         #[serde(skip_serializing_if = "Option::is_none")]
         pub start: Option<i64>,
@@ -135,6 +152,28 @@ auto_derived!(
         pub updated_at: i64,
     }
 
+    /// Whether someone can make a candidate date
+    #[derive(Copy)]
+    #[serde(rename_all = "lowercase")]
+    pub enum CalendarVoteChoice {
+        Yes,
+        /// If need be
+        Maybe,
+        No,
+    }
+
+    /// One user's availability on a proposed event
+    pub struct CalendarVote {
+        /// Event and user
+        #[serde(rename = "_id")]
+        pub id: CalendarRsvpKey,
+        /// Answer per slot id; empty means they took their vote back
+        #[serde(default)]
+        pub choices: HashMap<String, CalendarVoteChoice>,
+        /// When they last voted, in Unix milliseconds
+        pub updated_at: i64,
+    }
+
     /// A server's calendar settings
     #[derive(Default)]
     pub struct CalendarSettings {
@@ -150,12 +189,27 @@ auto_derived!(
     pub struct CalendarEventsResponse {
         pub events: Vec<CalendarEvent>,
         pub rsvps: Vec<CalendarRsvp>,
+        #[serde(default)]
+        pub votes: Vec<CalendarVote>,
     }
 
     /// One event and everyone's answers to it
     pub struct CalendarEventResponse {
         pub event: CalendarEvent,
         pub rsvps: Vec<CalendarRsvp>,
+        #[serde(default)]
+        pub votes: Vec<CalendarVote>,
+    }
+
+    /// Proposals across the user's servers that still need their vote
+    pub struct CalendarSummary {
+        pub needs_vote: Vec<String>,
+    }
+
+    /// A candidate date
+    pub struct DataCalendarSlot {
+        pub start: i64,
+        pub end: Option<i64>,
     }
 
     /// Which events to list
@@ -185,14 +239,25 @@ auto_derived!(
         pub timezone: String,
         #[serde(default)]
         pub all_day: bool,
-        pub start: i64,
+        /// Fixed start; leave out and give `slots` to let people vote
+        pub start: Option<i64>,
         pub end: Option<i64>,
+        /// Candidate dates for a proposal
+        #[cfg_attr(feature = "validator", validate(length(max = 20)))]
+        #[serde(default)]
+        pub slots: Vec<DataCalendarSlot>,
+        #[serde(default)]
+        pub allow_suggestions: bool,
+        pub vote_deadline: Option<i64>,
         pub capacity: Option<u16>,
         #[serde(default)]
         pub allow_guests: bool,
         #[cfg_attr(feature = "validator", validate(length(max = 10)))]
         #[serde(default)]
         pub co_hosts: Vec<String>,
+        /// Post it in the server's events channel
+        #[serde(default)]
+        pub announce: bool,
     }
 
     /// Optional fields that can be cleared from an event
@@ -202,6 +267,7 @@ auto_derived!(
         Location,
         End,
         Capacity,
+        VoteDeadline,
     }
 
     /// Changes to an event
@@ -221,6 +287,9 @@ auto_derived!(
         pub end: Option<i64>,
         pub capacity: Option<u16>,
         pub allow_guests: Option<bool>,
+        pub allow_suggestions: Option<bool>,
+        pub vote_deadline: Option<i64>,
+        pub announce: Option<bool>,
         #[cfg_attr(feature = "validator", validate(length(max = 10)))]
         pub co_hosts: Option<Vec<String>>,
         /// Fields to clear
@@ -238,6 +307,18 @@ auto_derived!(
         #[cfg_attr(feature = "validator", validate(length(max = 100)))]
         #[serde(default)]
         pub note: String,
+    }
+
+    /// Availability on a proposal
+    pub struct DataCalendarVote {
+        pub choices: HashMap<String, CalendarVoteChoice>,
+    }
+
+    /// Pick the date: one of the slots, or a date of the host's choosing
+    pub struct DataConfirmCalendarEvent {
+        pub slot: Option<String>,
+        pub start: Option<i64>,
+        pub end: Option<i64>,
     }
 
     /// New calendar settings; a missing channel clears it

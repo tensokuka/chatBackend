@@ -298,6 +298,11 @@ impl Member {
     ) -> Result<()> {
         db.soft_delete_member(&self.id).await?;
 
+        // Not fatal: the member is already gone
+        crate::remove_calendar_answers(db, &self.id.server, &self.id.user)
+            .await
+            .ok();
+
         EventV1::ServerMemberLeave {
             id: self.id.server.to_string(),
             user: self.id.user.to_string(),

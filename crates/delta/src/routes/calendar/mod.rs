@@ -1,7 +1,9 @@
 use revolt_rocket_okapi::revolt_okapi::openapi3::OpenApi;
 use rocket::Route;
 
+mod announce;
 mod events;
+mod proposals;
 mod rsvp;
 mod settings;
 
@@ -15,6 +17,12 @@ pub fn routes() -> (Vec<Route>, OpenApi) {
         events::create,
         events::edit,
         events::cancel,
+        proposals::vote,
+        proposals::add_slot,
+        proposals::remove_slot,
+        proposals::confirm,
+        proposals::reopen,
+        proposals::summary,
         rsvp::set,
         rsvp::remove,
         settings::fetch,

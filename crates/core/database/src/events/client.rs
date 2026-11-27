@@ -262,6 +262,9 @@ pub enum EventV1 {
     /// Someone withdrew their answer to a calendar event
     CalendarRsvpDelete { id: v0::CalendarRsvpKey },
 
+    /// Someone voted on a proposal's dates (no choices: vote withdrawn)
+    CalendarVote { vote: v0::CalendarVote },
+
     /// User has been platform banned or deleted their account
     ///
     /// Clients should remove the following associated data:
