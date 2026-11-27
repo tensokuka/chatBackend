@@ -1,10 +1,10 @@
-use revolt_models::v0::{CalendarEvent, FeatureFlagRollout};
+use revolt_models::v0::{CalendarEvent, CalendarRsvpKey, CalendarVote, FeatureFlagRollout};
 use revolt_permissions::{calculate_server_permissions, ChannelPermission, PermissionQuery};
 use revolt_result::{create_error, Result};
 
 use crate::{
-    can_manage_event, events::client::EventV1, feature_flag_states, flag_state, require_flag,
-    util::permissions::DatabasePermissionQuery, Database, FeatureFlag, Server, User,
+    can_manage_event, events::client::EventV1, feature_flag_states, flag_state, needs_vote, now_ms,
+    require_flag, util::permissions::DatabasePermissionQuery, Database, FeatureFlag, Server, User,
 };
 
 /// What a user may do on a server's calendar
@@ -107,4 +107,83 @@ pub async fn publish_calendar_event(db: &Database, server_id: &str, event: Event
             }
         }
     }
+}
+
+/// Proposals the user still has to vote on, across all their servers
+pub async fn calendar_needs_vote(db: &Database, user: &User) -> Result<Vec<String>> {
+    require_flag(db, &user.id, FeatureFlag::Calendar).await?;
+
+    let servers: Vec<String> = db
+        .fetch_all_memberships(&user.id)
+        .await?
+        .into_iter()
+        .map(|member| member.id.server)
+        .collect();
+
+    let proposals = db.fetch_calendar_proposals(&servers).await?;
+    let ids: Vec<String> = proposals.iter().map(|event| event.id.clone()).collect();
+    let mine: Vec<CalendarVote> = db
+        .fetch_calendar_votes(&ids)
+        .await?
+        .into_iter()
+        .filter(|vote| vote.id.user == user.id)
+        .collect();
+
+    let now = now_ms();
+    Ok(proposals
+        .into_iter()
+        .filter(|event| {
+            let vote = mine.iter().find(|vote| vote.id.event == event.id);
+            needs_vote(event, vote, now)
+        })
+        .map(|event| event.id)
+        .collect())
+}
+
+/// Someone left a server: drop their answers to its upcoming events and
+/// proposals. Past events keep them, as a record of who came.
+pub async fn remove_calendar_answers(db: &Database, server_id: &str, user_id: &str) -> Result<()> {
+    let events = db
+        .fetch_calendar_events(server_id, Some(now_ms()), None)
+        .await?;
+    let ids: Vec<String> = events.into_iter().map(|event| event.id).collect();
+
+    for rsvp in db.fetch_calendar_rsvps(&ids).await? {
+        if rsvp.id.user == user_id {
+            db.delete_calendar_rsvp(&rsvp.id).await?;
+            publish_calendar_event(db, server_id, EventV1::CalendarRsvpDelete { id: rsvp.id })
+                .await;
+        }
+    }
+
+    for vote in db.fetch_calendar_votes(&ids).await? {
+        if vote.id.user == user_id {
+            db.delete_calendar_vote(&vote.id).await?;
+            publish_calendar_event(
+                db,
+                server_id,
+                EventV1::CalendarVote {
+                    vote: CalendarVote {
+                        id: CalendarRsvpKey {
+                            event: vote.id.event.clone(),
+                            user: vote.id.user.clone(),
+                        },
+                        choices: Default::default(),
+                        updated_at: now_ms(),
+                    },
+                },
+            )
+            .await;
+        }
+    }
+
+    Ok(())
+}
+
+/// A server was deleted: delete its calendar
+pub async fn delete_server_calendar(db: &Database, server_id: &str) -> Result<()> {
+    for event in db.fetch_calendar_events(server_id, None, None).await? {
+        db.delete_calendar_event(&event.id).await?;
+    }
+    Ok(())
 }

@@ -1,4 +1,7 @@
-use revolt_models::v0::{CalendarEvent, CalendarRsvp, CalendarRsvpKey, CalendarSettings};
+use revolt_models::v0::{
+    CalendarEvent, CalendarEventStatus, CalendarRsvp, CalendarRsvpKey, CalendarSettings,
+    CalendarVote,
+};
 use revolt_result::Result;
 
 use crate::{event_in_range, ReferenceDb};
@@ -56,6 +59,10 @@ impl AbstractCalendar for ReferenceDb {
             .lock()
             .await
             .retain(|key, _| key.event != id);
+        self.calendar_votes
+            .lock()
+            .await
+            .retain(|key, _| key.event != id);
         self.calendar_events.lock().await.remove(id);
         Ok(())
     }
@@ -80,6 +87,43 @@ impl AbstractCalendar for ReferenceDb {
             .await
             .values()
             .filter(|rsvp| events.contains(&rsvp.id.event))
+            .cloned()
+            .collect())
+    }
+
+    async fn set_calendar_vote(&self, vote: &CalendarVote) -> Result<()> {
+        self.calendar_votes
+            .lock()
+            .await
+            .insert(vote.id.clone(), vote.clone());
+        Ok(())
+    }
+
+    async fn delete_calendar_vote(&self, key: &CalendarRsvpKey) -> Result<()> {
+        self.calendar_votes.lock().await.remove(key);
+        Ok(())
+    }
+
+    async fn fetch_calendar_votes(&self, events: &[String]) -> Result<Vec<CalendarVote>> {
+        Ok(self
+            .calendar_votes
+            .lock()
+            .await
+            .values()
+            .filter(|vote| events.contains(&vote.id.event))
+            .cloned()
+            .collect())
+    }
+
+    async fn fetch_calendar_proposals(&self, servers: &[String]) -> Result<Vec<CalendarEvent>> {
+        Ok(self
+            .calendar_events
+            .lock()
+            .await
+            .values()
+            .filter(|event| {
+                event.status == CalendarEventStatus::Proposed && servers.contains(&event.server)
+            })
             .cloned()
             .collect())
     }

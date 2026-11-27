@@ -1,6 +1,6 @@
 use revolt_database::{
     apply_calendar_edit, calendar_access, calendar_event_access, events::client::EventV1,
-    new_calendar_event, now_ms, publish_calendar_event, require_members, Database, User,
+    new_calendar_event, now_ms, publish_calendar_event, require_members, Database, User, AMQP,
 };
 use revolt_models::v0::{self, CalendarEventStatus};
 use revolt_result::{create_error, Result};
@@ -8,6 +8,8 @@ use rocket::{serde::json::Json, State};
 use rocket_empty::EmptyResponse;
 use ulid::Ulid;
 use validator::Validate;
+
+use super::announce::{announce, Announcement};
 
 fn validate<T: Validate>(data: &T) -> Result<()> {
     data.validate().map_err(|error| {
@@ -19,7 +21,8 @@ fn validate<T: Validate>(data: &T) -> Result<()> {
 
 /// # List Calendar Events
 ///
-/// A server's events in a time range, with everyone's RSVPs.
+/// A server's events in a time range (proposals always), with everyone's
+/// RSVPs and votes.
 #[openapi(tag = "Calendar")]
 #[get("/events?<options..>")]
 pub async fn list(
@@ -34,13 +37,18 @@ pub async fn list(
         .await?;
     let ids: Vec<String> = events.iter().map(|event| event.id.clone()).collect();
     let rsvps = db.fetch_calendar_rsvps(&ids).await?;
+    let votes = db.fetch_calendar_votes(&ids).await?;
 
-    Ok(Json(v0::CalendarEventsResponse { events, rsvps }))
+    Ok(Json(v0::CalendarEventsResponse {
+        events,
+        rsvps,
+        votes,
+    }))
 }
 
 /// # Fetch Calendar Event
 ///
-/// One event with everyone's RSVPs.
+/// One event with everyone's RSVPs and votes.
 #[openapi(tag = "Calendar")]
 #[get("/events/<id>")]
 pub async fn fetch(
@@ -49,17 +57,25 @@ pub async fn fetch(
     id: String,
 ) -> Result<Json<v0::CalendarEventResponse>> {
     let (event, _) = calendar_event_access(db, &user, &id).await?;
-    let rsvps = db.fetch_calendar_rsvps(&[event.id.clone()]).await?;
-    Ok(Json(v0::CalendarEventResponse { event, rsvps }))
+    let ids = [event.id.clone()];
+    let rsvps = db.fetch_calendar_rsvps(&ids).await?;
+    let votes = db.fetch_calendar_votes(&ids).await?;
+    Ok(Json(v0::CalendarEventResponse {
+        event,
+        rsvps,
+        votes,
+    }))
 }
 
 /// # Create Calendar Event
 ///
-/// Add an event to a server's calendar.
+/// Add an event to a server's calendar: with a `start` it's set, with
+/// `slots` instead members vote on the date.
 #[openapi(tag = "Calendar")]
 #[post("/events", data = "<data>")]
 pub async fn create(
     db: &State<Database>,
+    amqp: &State<AMQP>,
     user: User,
     data: Json<v0::DataCreateCalendarEvent>,
 ) -> Result<Json<v0::CalendarEvent>> {
@@ -69,7 +85,9 @@ pub async fn create(
     calendar_access(db, &user, &data.server).await?;
     require_members(db, &data.server, &data.co_hosts).await?;
 
-    let event = new_calendar_event(Ulid::new().to_string(), &user.id, data, now_ms())?;
+    let event = new_calendar_event(Ulid::new().to_string(), &user.id, data, now_ms(), || {
+        Ulid::new().to_string()
+    })?;
     db.insert_calendar_event(&event).await?;
 
     publish_calendar_event(
@@ -80,6 +98,13 @@ pub async fn create(
         },
     )
     .await;
+
+    let kind = if event.status == CalendarEventStatus::Proposed {
+        Announcement::Proposed
+    } else {
+        Announcement::Created
+    };
+    announce(db, amqp, &user, &event, kind).await;
 
     Ok(Json(event))
 }
@@ -132,6 +157,7 @@ pub async fn edit(
 #[delete("/events/<id>?<hard>")]
 pub async fn cancel(
     db: &State<Database>,
+    amqp: &State<AMQP>,
     user: User,
     id: String,
     hard: Option<bool>,
@@ -170,6 +196,7 @@ pub async fn cancel(
             },
         )
         .await;
+        announce(db, amqp, &user, &event, Announcement::Cancelled).await;
     }
 
     Ok(EmptyResponse)
