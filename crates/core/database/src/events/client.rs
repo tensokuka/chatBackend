@@ -2,8 +2,8 @@ use iso8601_timestamp::Timestamp;
 use revolt_result::Error;
 use serde::{Deserialize, Serialize};
 
-use revolt_models::v0::{self, 
-    AppendMessage, Channel, ChannelSlowmode, ChannelUnread, ChannelVoiceState, Emoji,
+use revolt_models::v0::{
+    self, AppendMessage, Channel, ChannelSlowmode, ChannelUnread, ChannelVoiceState, Emoji,
     FieldsChannel, FieldsMember, FieldsMessage, FieldsRole, FieldsServer, FieldsUser,
     FieldsWebhook, Member, MemberCompositeKey, Message, PartialChannel, PartialEmoji,
     PartialMember, PartialMessage, PartialRole, PartialServer, PartialUser, PartialUserVoiceState,
@@ -248,22 +248,35 @@ pub enum EventV1 {
     },
 
     /// An event was added to a server's calendar
-    CalendarEventCreate { event: v0::CalendarEvent },
+    CalendarEventCreate {
+        event: v0::CalendarEvent,
+    },
 
     /// A calendar event changed
-    CalendarEventUpdate { event: v0::CalendarEvent },
+    CalendarEventUpdate {
+        event: v0::CalendarEvent,
+    },
 
     /// A calendar event was deleted
-    CalendarEventDelete { id: String, server: String },
+    CalendarEventDelete {
+        id: String,
+        server: String,
+    },
 
     /// Someone answered a calendar event
-    CalendarRsvp { rsvp: v0::CalendarRsvp },
+    CalendarRsvp {
+        rsvp: v0::CalendarRsvp,
+    },
 
     /// Someone withdrew their answer to a calendar event
-    CalendarRsvpDelete { id: v0::CalendarRsvpKey },
+    CalendarRsvpDelete {
+        id: v0::CalendarRsvpKey,
+    },
 
     /// Someone voted on a proposal's dates (no choices: vote withdrawn)
-    CalendarVote { vote: v0::CalendarVote },
+    CalendarVote {
+        vote: v0::CalendarVote,
+    },
 
     /// User has been platform banned or deleted their account
     ///

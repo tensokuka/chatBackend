@@ -70,7 +70,11 @@ impl NotificationPrefs {
             }
         }
 
-        for (id, mute) in options.server_mutes.into_iter().chain(options.channel_mutes) {
+        for (id, mute) in options
+            .server_mutes
+            .into_iter()
+            .chain(options.channel_mutes)
+        {
             if let Some(mute) = mute {
                 prefs.muted.insert(id, mute.until.map(|until| until as i64));
             }
@@ -137,12 +141,27 @@ mod tests {
         );
 
         // A channel's own choice wins over its server's
-        assert_eq!(prefs.level("C1", Some("S1"), NotificationLevel::Mention), NotificationLevel::None);
-        assert_eq!(prefs.level("C2", Some("S2"), NotificationLevel::Mention), NotificationLevel::All);
+        assert_eq!(
+            prefs.level("C1", Some("S1"), NotificationLevel::Mention),
+            NotificationLevel::None
+        );
+        assert_eq!(
+            prefs.level("C2", Some("S2"), NotificationLevel::Mention),
+            NotificationLevel::All
+        );
         // Otherwise the server's, then the default
-        assert_eq!(prefs.level("C9", Some("S1"), NotificationLevel::Mention), NotificationLevel::All);
-        assert_eq!(prefs.level("C3", Some("S9"), NotificationLevel::Mention), NotificationLevel::Mention);
-        assert_eq!(prefs.level("C4", None, NotificationLevel::All), NotificationLevel::All);
+        assert_eq!(
+            prefs.level("C9", Some("S1"), NotificationLevel::Mention),
+            NotificationLevel::All
+        );
+        assert_eq!(
+            prefs.level("C3", Some("S9"), NotificationLevel::Mention),
+            NotificationLevel::Mention
+        );
+        assert_eq!(
+            prefs.level("C4", None, NotificationLevel::All),
+            NotificationLevel::All
+        );
 
         // Server mutes cover their channels; timed mutes end
         assert!(prefs.is_muted("C9", Some("S4"), 0));

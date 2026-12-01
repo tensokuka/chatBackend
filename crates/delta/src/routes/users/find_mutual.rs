@@ -3,10 +3,10 @@ use revolt_database::util::reference::Reference;
 use revolt_database::{Database, User};
 use revolt_models::v0;
 
-use revolt_permissions::{calculate_user_permissions, UserPermission};
-use revolt_result::{create_error, Result};
-use rocket::serde::json::Json;
+use revolt_permissions::{UserPermission, calculate_user_permissions};
+use revolt_result::{Result, create_error};
 use rocket::State;
+use rocket::serde::json::Json;
 
 /// # Fetch Mutual Friends, Servers, Groups and DMs
 ///

@@ -1,8 +1,8 @@
 use revolt_database::{
-    util::{permissions::DatabasePermissionQuery, reference::Reference},
     Database, PartialMessage, User,
+    util::{permissions::DatabasePermissionQuery, reference::Reference},
 };
-use revolt_permissions::{calculate_channel_permissions, ChannelPermission};
+use revolt_permissions::{ChannelPermission, calculate_channel_permissions};
 use revolt_result::Result;
 use rocket::State;
 use rocket_empty::EmptyResponse;
@@ -37,7 +37,7 @@ pub async fn clear_reactions(
                 reactions: Some(Default::default()),
                 ..Default::default()
             },
-            vec![]
+            vec![],
         )
         .await
         .map(|_| EmptyResponse)

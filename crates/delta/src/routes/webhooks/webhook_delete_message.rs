@@ -1,5 +1,5 @@
-use revolt_database::{util::reference::Reference, Database};
-use revolt_result::{create_error, Result};
+use revolt_database::{Database, util::reference::Reference};
+use revolt_result::{Result, create_error};
 use rocket::State;
 use rocket_empty::EmptyResponse;
 

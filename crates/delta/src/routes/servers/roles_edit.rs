@@ -1,12 +1,12 @@
 use revolt_database::{
+    AuditLogEntryAction, Database, FieldsRole, File, PartialRole, User,
     util::{permissions::DatabasePermissionQuery, reference::Reference},
-    voice::{sync_voice_permissions, VoiceClient},
-    AuditLogEntryAction, Database, FieldsRole, PartialRole, User, File
+    voice::{VoiceClient, sync_voice_permissions},
 };
 use revolt_models::v0;
-use revolt_permissions::{calculate_server_permissions, ChannelPermission};
-use revolt_result::{create_error, Result};
-use rocket::{serde::json::Json, State};
+use revolt_permissions::{ChannelPermission, calculate_server_permissions};
+use revolt_result::{Result, create_error};
+use rocket::{State, serde::json::Json};
 use validator::Validate;
 
 use crate::util::audit_log_reason::AuditLogReason;
@@ -81,8 +81,7 @@ pub async fn edit(
 
         let before = role.generate_diff(&partial, &remove);
 
-        role.update(db, &server.id, partial.clone(), remove)
-            .await?;
+        role.update(db, &server.id, partial.clone(), remove).await?;
 
         AuditLogEntryAction::RoleEdit {
             role: role_id.clone(),

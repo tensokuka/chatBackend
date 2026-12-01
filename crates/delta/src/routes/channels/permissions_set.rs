@@ -1,12 +1,14 @@
 use revolt_database::{
-    util::{permissions::DatabasePermissionQuery, reference::Reference},
-    voice::{sync_voice_permissions, VoiceClient},
     AuditLogEntryAction, Database, User,
+    util::{permissions::DatabasePermissionQuery, reference::Reference},
+    voice::{VoiceClient, sync_voice_permissions},
 };
 use revolt_models::v0;
-use revolt_permissions::{ChannelPermission, Override, OverrideField, PermissionQuery, calculate_channel_permissions};
-use revolt_result::{create_error, Result};
-use rocket::{serde::json::Json, State};
+use revolt_permissions::{
+    ChannelPermission, Override, OverrideField, PermissionQuery, calculate_channel_permissions,
+};
+use revolt_result::{Result, create_error};
+use rocket::{State, serde::json::Json};
 
 use crate::util::audit_log_reason::AuditLogReason;
 
@@ -37,9 +39,7 @@ pub async fn set_role_permissions(
 
     if let Some(server) = query.server_ref() {
         if let Some(role) = server.roles.get(&role_id) {
-            if server.owner != user.id
-                && role.rank <= query.get_member_rank().unwrap_or(i64::MIN)
-            {
+            if server.owner != user.id && role.rank <= query.get_member_rank().unwrap_or(i64::MIN) {
                 return Err(create_error!(NotElevated));
             }
 

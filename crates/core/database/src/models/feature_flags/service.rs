@@ -8,7 +8,7 @@ use revolt_models::v0::{self, DataEditFeatureFlag};
 use revolt_result::Result;
 
 use crate::{
-    enabled_flags, events::client::EventV1, flag_state, Database, FeatureFlag, FeatureFlagState,
+    Database, FeatureFlag, FeatureFlagState, enabled_flags, events::client::EventV1, flag_state,
 };
 
 /// How long stored flag states are reused before being read again. Edits

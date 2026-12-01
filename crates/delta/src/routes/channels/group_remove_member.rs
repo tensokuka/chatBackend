@@ -1,10 +1,10 @@
 use revolt_database::{
+    AMQP, Channel, Database, User,
     util::reference::Reference,
-    voice::{is_in_voice_channel, remove_user_from_voice_channel, UserVoiceChannel, VoiceClient},
-    Channel, Database, User, AMQP,
+    voice::{UserVoiceChannel, VoiceClient, is_in_voice_channel, remove_user_from_voice_channel},
 };
 use revolt_permissions::ChannelPermission;
-use revolt_result::{create_error, Result};
+use revolt_result::{Result, create_error};
 
 use rocket::State;
 use rocket_empty::EmptyResponse;
@@ -65,11 +65,11 @@ pub async fn remove_member(
 
 #[cfg(test)]
 mod test {
+    use crate::util::test::PubSubTestHelper;
     use crate::{rocket, util::test::TestHarness};
-    use revolt_database::{events::client::EventV1, Channel, RelationshipStatus};
+    use revolt_database::{Channel, RelationshipStatus, events::client::EventV1};
     use revolt_models::v0;
     use rocket::http::{Header, Status};
-    use crate::util::test::PubSubTestHelper;
 
     #[rocket::async_test]
     async fn success_remove_member() {

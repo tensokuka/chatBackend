@@ -26,7 +26,7 @@ auto_derived!(
 #[cfg(test)]
 mod tests {
     // Used by database_test!
-    use lapin::{options::ExchangeDeclareOptions, types::FieldTable, ExchangeKind};
+    use lapin::{ExchangeKind, options::ExchangeDeclareOptions, types::FieldTable};
 
     #[tokio::test]
     async fn remove_mentions_of_deleted_messages() {

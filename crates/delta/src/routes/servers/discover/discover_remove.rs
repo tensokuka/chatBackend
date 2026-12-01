@@ -1,9 +1,9 @@
 use revolt_config::config;
 use revolt_database::{
-    util::reference::Reference, Database, DiscoverRequestStatus, DiscoverRequestType, User,
+    Database, DiscoverRequestStatus, DiscoverRequestType, User, util::reference::Reference,
 };
 
-use revolt_result::{create_error, Result};
+use revolt_result::{Result, create_error};
 use rocket::State;
 use rocket_empty::EmptyResponse;
 

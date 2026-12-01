@@ -1,7 +1,9 @@
 use revolt_models::v0::{
-    CalendarEvent, CalendarRsvp, CalendarRsvpKey, CalendarSettings, CalendarVote,
+    CalendarEvent, CalendarPrefs, CalendarRsvp, CalendarRsvpKey, CalendarSettings, CalendarVote,
 };
 use revolt_result::Result;
+
+use crate::CalendarReminder;
 
 #[cfg(feature = "mongodb")]
 mod mongodb;
@@ -26,7 +28,7 @@ pub trait AbstractCalendar: Sync + Send {
     /// Replace a stored event
     async fn update_calendar_event(&self, event: &CalendarEvent) -> Result<()>;
 
-    /// Delete an event with its RSVPs and votes
+    /// Delete an event with its RSVPs, votes and reminders
     async fn delete_calendar_event(&self, id: &str) -> Result<()>;
 
     /// Create or replace an RSVP
@@ -55,4 +57,37 @@ pub trait AbstractCalendar: Sync + Send {
 
     /// Replace a server's calendar settings
     async fn set_calendar_settings(&self, settings: &CalendarSettings) -> Result<()>;
+
+    /// A user's calendar prefs (defaults if never set)
+    async fn fetch_calendar_prefs(&self, user: &str) -> Result<CalendarPrefs>;
+
+    /// Stored calendar prefs of any of the given users
+    async fn fetch_calendar_prefs_many(&self, users: &[String]) -> Result<Vec<CalendarPrefs>>;
+
+    /// Replace a user's calendar prefs
+    async fn set_calendar_prefs(&self, prefs: &CalendarPrefs) -> Result<()>;
+
+    /// Store reminders, leaving any that already exist (sent ones included)
+    /// as they are
+    async fn insert_calendar_reminders(&self, reminders: &[CalendarReminder]) -> Result<()>;
+
+    /// Every stored reminder for an event, earliest first
+    async fn fetch_calendar_reminders(&self, event: &str) -> Result<Vec<CalendarReminder>>;
+
+    /// Delete an event's pending reminders: one user's, or all of them
+    async fn delete_pending_calendar_reminders(
+        &self,
+        event: &str,
+        user: Option<&str>,
+    ) -> Result<()>;
+
+    /// Take the earliest pending reminder due by `now`, marking it sent, so
+    /// no one else takes it
+    async fn claim_calendar_reminder(&self, now: i64) -> Result<Option<CalendarReminder>>;
+
+    /// Mark a claimed reminder as not sent after all
+    async fn skip_calendar_reminder(&self, id: &str) -> Result<()>;
+
+    /// Delete sent and skipped reminders due before `before`
+    async fn delete_old_calendar_reminders(&self, before: i64) -> Result<u64>;
 }

@@ -1,4 +1,4 @@
-use revolt_database::{edit_feature_flag, events::client::EventV1, FeatureFlag, Member};
+use revolt_database::{FeatureFlag, Member, edit_feature_flag, events::client::EventV1};
 use revolt_models::v0;
 use rocket::http::{ContentType, Header, Status};
 use rocket::local::asynchronous::LocalResponse;
@@ -676,16 +676,463 @@ async fn leaving_drops_answers() {
         .await
         .expect("leave");
 
-    assert!(harness
+    assert!(
+        harness
+            .db
+            .fetch_calendar_votes(&ids)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        harness
+            .db
+            .fetch_calendar_rsvps(&ids)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[rocket::async_test]
+async fn reminders_follow_answers_and_prefs() {
+    use revolt_database::{
+        CalendarNotice, CalendarReminderKind, now_ms, prepare_calendar_notice,
+        prepare_calendar_reminder,
+    };
+
+    const START: i64 = 1_800_000_000_000;
+    const MINUTE: i64 = 60_000;
+    let reminders = |harness: &TestHarness, event: String, user: String| {
+        let db = harness.db.clone();
+        async move {
+            db.fetch_calendar_reminders(&event)
+                .await
+                .expect("reminders")
+                .into_iter()
+                .filter(|job| {
+                    job.user.as_deref() == Some(user.as_str())
+                        && job.state == revolt_database::CalendarReminderState::Pending
+                })
+                .map(|job| START - job.fire_at)
+                .collect::<Vec<i64>>()
+        }
+    };
+
+    let harness = TestHarness::new().await;
+    let (server, _, users) = server_with_members(&harness, 3).await;
+    let [
+        (owner, owner_user),
+        (member, member_user),
+        (other, other_user),
+    ] = &users[..]
+    else {
+        unreachable!()
+    };
+
+    let response = send(
+        &harness,
+        owner,
+        "POST",
+        "/calendar/events",
+        Some(new_event(&server.id)),
+    )
+    .await;
+    assert_eq!(response.status(), Status::Ok);
+    let event: v0::CalendarEvent = response.into_json().await.expect("event");
+    let rsvp_path = format!("/calendar/events/{}/rsvp", event.id);
+    let reminders_path = format!("/calendar/events/{}/reminders", event.id);
+
+    // Going: a day and two hours before, by default
+    let response = send(
+        &harness,
+        member,
+        "PUT",
+        &rsvp_path,
+        Some(json!({ "status": "going" })),
+    )
+    .await;
+    assert_eq!(response.status(), Status::Ok);
+    assert_eq!(
+        reminders(&harness, event.id.clone(), member_user.id.clone()).await,
+        vec![24 * 60 * MINUTE, 120 * MINUTE]
+    );
+
+    // Maybe: a day before
+    let response = send(
+        &harness,
+        other,
+        "PUT",
+        &rsvp_path,
+        Some(json!({ "status": "maybe" })),
+    )
+    .await;
+    assert_eq!(response.status(), Status::Ok);
+    assert_eq!(
+        reminders(&harness, event.id.clone(), other_user.id.clone()).await,
+        vec![24 * 60 * MINUTE]
+    );
+
+    // Changing their defaults reschedules what's planned
+    let response = send(&harness, member, "GET", "/calendar/prefs", None).await;
+    let prefs: v0::CalendarPrefs = response.into_json().await.expect("prefs");
+    assert_eq!(prefs.going, vec![24 * 60, 120]);
+    assert!(prefs.changes && prefs.vote_nudge);
+
+    let response = send(
+        &harness,
+        member,
+        "PATCH",
+        "/calendar/prefs",
+        Some(json!({ "going": [60], "timezone": "Not/AZone" })),
+    )
+    .await;
+    assert_eq!(response.status(), Status::BadRequest);
+    let response = send(
+        &harness,
+        member,
+        "PATCH",
+        "/calendar/prefs",
+        Some(json!({ "going": [60], "timezone": "America/Chicago" })),
+    )
+    .await;
+    assert_eq!(response.status(), Status::Ok);
+    assert_eq!(
+        reminders(&harness, event.id.clone(), member_user.id.clone()).await,
+        vec![60 * MINUTE]
+    );
+
+    // Their own reminders for this event; off; back to the defaults
+    let response = send(
+        &harness,
+        member,
+        "PUT",
+        &reminders_path,
+        Some(json!({ "reminders": [10, 30] })),
+    )
+    .await;
+    assert_eq!(response.status(), Status::Ok);
+    let rsvp: v0::CalendarRsvp = response.into_json().await.expect("rsvp");
+    assert_eq!(rsvp.reminders, Some(vec![30, 10]));
+    assert_eq!(
+        reminders(&harness, event.id.clone(), member_user.id.clone()).await,
+        vec![30 * MINUTE, 10 * MINUTE]
+    );
+
+    // Changing their answer keeps them
+    let response = send(
+        &harness,
+        member,
+        "PUT",
+        &rsvp_path,
+        Some(json!({ "status": "going", "note": "late" })),
+    )
+    .await;
+    let rsvp: v0::CalendarRsvp = response.into_json().await.expect("rsvp");
+    assert_eq!(rsvp.reminders, Some(vec![30, 10]));
+
+    send(
+        &harness,
+        member,
+        "PUT",
+        &reminders_path,
+        Some(json!({ "reminders": [] })),
+    )
+    .await;
+    assert!(
+        reminders(&harness, event.id.clone(), member_user.id.clone())
+            .await
+            .is_empty()
+    );
+
+    let response = send(
+        &harness,
+        member,
+        "PUT",
+        &reminders_path,
+        Some(json!({ "reminders": null })),
+    )
+    .await;
+    assert_eq!(response.status(), Status::Ok);
+    assert_eq!(
+        reminders(&harness, event.id.clone(), member_user.id.clone()).await,
+        vec![60 * MINUTE]
+    );
+
+    // Only people who answered have reminders to change
+    let response = send(
+        &harness,
+        owner,
+        "PUT",
+        &reminders_path,
+        Some(json!({ "reminders": [5] })),
+    )
+    .await;
+    assert_eq!(response.status(), Status::NotFound);
+
+    // A due reminder becomes a push that opens the event
+    let job = harness
         .db
-        .fetch_calendar_votes(&ids)
+        .fetch_calendar_reminders(&event.id)
         .await
         .unwrap()
-        .is_empty());
-    assert!(harness
+        .into_iter()
+        .find(|job| job.user.as_ref() == Some(&member_user.id))
+        .unwrap();
+    assert_eq!(job.kind, CalendarReminderKind::Start);
+    let pushes = prepare_calendar_reminder(&harness.db, &job, "https://chat.example", job.fire_at)
+        .await
+        .unwrap();
+    assert_eq!(pushes.len(), 1);
+    assert_eq!(pushes[0].users, vec![member_user.id.clone()]);
+    assert_eq!(pushes[0].notification.title, "Game night");
+    assert!(
+        pushes[0].notification.body.starts_with("In 1 hour, at "),
+        "{:?}",
+        pushes[0]
+    );
+    assert_eq!(
+        pushes[0].notification.url.as_deref(),
+        Some(format!("https://chat.example/calendar/event/{}", event.id).as_str())
+    );
+    assert_eq!(
+        pushes[0].notification.tag,
+        Some(format!("event:{}", event.id))
+    );
+
+    // Moving the event moves the reminders; the old one won't go out
+    let response = send(
+        &harness,
+        owner,
+        "PATCH",
+        &format!("/calendar/events/{}", event.id),
+        Some(json!({ "start": START + 60 * MINUTE, "end": START + 240 * MINUTE })),
+    )
+    .await;
+    assert_eq!(response.status(), Status::Ok);
+    let moved: v0::CalendarEvent = response.into_json().await.expect("event");
+    assert_eq!(
+        reminders(&harness, event.id.clone(), member_user.id.clone()).await,
+        vec![0]
+    );
+    assert!(
+        prepare_calendar_reminder(&harness.db, &job, "https://chat.example", job.fire_at)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+
+    // Everyone who answered hears about the move, apart from whoever made
+    // it and anyone who turned notices off
+    let people = vec![
+        owner_user.id.clone(),
+        member_user.id.clone(),
+        other_user.id.clone(),
+    ];
+    let pushes = prepare_calendar_notice(
+        &harness.db,
+        &moved,
+        CalendarNotice::Changed,
+        &owner_user.id,
+        people.clone(),
+        "https://chat.example",
+        now_ms(),
+    )
+    .await
+    .unwrap();
+    let mut told: Vec<String> = pushes.iter().flat_map(|push| push.users.clone()).collect();
+    told.sort();
+    let mut expected = vec![member_user.id.clone(), other_user.id.clone()];
+    expected.sort();
+    assert_eq!(told, expected);
+    assert!(
+        pushes[0].notification.body.starts_with("Now on "),
+        "{:?}",
+        pushes[0]
+    );
+
+    send(
+        &harness,
+        other,
+        "PATCH",
+        "/calendar/prefs",
+        Some(json!({ "changes": false })),
+    )
+    .await;
+    let pushes = prepare_calendar_notice(
+        &harness.db,
+        &moved,
+        CalendarNotice::Changed,
+        &owner_user.id,
+        people,
+        "https://chat.example",
+        now_ms(),
+    )
+    .await
+    .unwrap();
+    assert_eq!(pushes.len(), 1);
+    assert_eq!(pushes[0].users, vec![member_user.id.clone()]);
+
+    // Cancelling drops every pending reminder
+    let response = send(
+        &harness,
+        owner,
+        "DELETE",
+        &format!("/calendar/events/{}", event.id),
+        None,
+    )
+    .await;
+    assert_eq!(response.status(), Status::NoContent);
+    assert!(
+        harness
+            .db
+            .fetch_calendar_reminders(&event.id)
+            .await
+            .unwrap()
+            .iter()
+            .all(|job| job.state != revolt_database::CalendarReminderState::Pending)
+    );
+
+    // A proposal with a deadline nudges whoever hasn't voted, a day before
+    let deadline = now_ms() + 3 * 24 * 60 * MINUTE;
+    let mut body = new_proposal(&server.id);
+    body["vote_deadline"] = json!(deadline);
+    body["announce"] = json!(false);
+    let response = send(&harness, owner, "POST", "/calendar/events", Some(body)).await;
+    assert_eq!(response.status(), Status::Ok);
+    let proposal: v0::CalendarEvent = response.into_json().await.expect("proposal");
+
+    let nudges = harness
         .db
-        .fetch_calendar_rsvps(&ids)
+        .fetch_calendar_reminders(&proposal.id)
+        .await
+        .unwrap();
+    assert_eq!(nudges.len(), 1);
+    assert_eq!(nudges[0].kind, CalendarReminderKind::VoteNudge);
+    assert_eq!(nudges[0].fire_at, deadline - 24 * 60 * MINUTE);
+
+    let response = send(
+        &harness,
+        member,
+        "PUT",
+        &format!("/calendar/events/{}/vote", proposal.id),
+        Some(json!({ "choices": { proposal.slots[0].id.clone(): "yes" } })),
+    )
+    .await;
+    assert_eq!(response.status(), Status::Ok);
+
+    let pushes = prepare_calendar_reminder(
+        &harness.db,
+        &nudges[0],
+        "https://chat.example",
+        nudges[0].fire_at,
+    )
+    .await
+    .unwrap();
+    let mut nudged: Vec<String> = pushes.iter().flat_map(|push| push.users.clone()).collect();
+    nudged.sort();
+    let mut expected = vec![owner_user.id.clone(), other_user.id.clone()];
+    expected.sort();
+    assert_eq!(nudged, expected);
+    assert!(
+        pushes[0].notification.body.starts_with("Voting closes "),
+        "{:?}",
+        pushes[0]
+    );
+
+    // Moving the deadline replaces the nudge
+    let response = send(
+        &harness,
+        owner,
+        "PATCH",
+        &format!("/calendar/events/{}", proposal.id),
+        Some(json!({ "vote_deadline": deadline + 60 * MINUTE })),
+    )
+    .await;
+    assert_eq!(response.status(), Status::Ok);
+    let nudges: Vec<_> = harness
+        .db
+        .fetch_calendar_reminders(&proposal.id)
+        .await
+        .unwrap();
+    assert_eq!(nudges.len(), 1);
+    assert_eq!(nudges[0].fire_at, deadline + 60 * MINUTE - 24 * 60 * MINUTE);
+}
+
+#[rocket::async_test]
+async fn reminders_are_claimed_once() {
+    use revolt_database::{sync_calendar_reminders, CalendarReminderState};
+
+    let harness = TestHarness::new().await;
+    let (server, _, users) = server_with_members(&harness, 2).await;
+    let [(owner, _), (member, member_user)] = &users[..] else {
+        unreachable!()
+    };
+
+    let response = send(
+        &harness,
+        owner,
+        "POST",
+        "/calendar/events",
+        Some(new_event(&server.id)),
+    )
+    .await;
+    let event: v0::CalendarEvent = response.into_json().await.expect("event");
+    send(
+        &harness,
+        member,
+        "PUT",
+        &format!("/calendar/events/{}/rsvp", event.id),
+        Some(json!({ "status": "going" })),
+    )
+    .await;
+
+    // Due: a day before. Taken once, then nothing is left to take.
+    let day_before = 1_800_000_000_000 - 24 * 60 * 60_000;
+    let first = harness
+        .db
+        .claim_calendar_reminder(day_before)
         .await
         .unwrap()
-        .is_empty());
+        .expect("due reminder");
+    assert_eq!(first.user.as_ref(), Some(&member_user.id));
+    assert_eq!(first.fire_at, day_before);
+    assert_eq!(first.state, CalendarReminderState::Sent);
+    assert!(harness
+        .db
+        .claim_calendar_reminder(day_before)
+        .await
+        .unwrap()
+        .is_none());
+
+    // Planning again (e.g. they edit their note) doesn't bring it back
+    sync_calendar_reminders(&harness.db, &event, None)
+        .await
+        .unwrap();
+    assert!(harness
+        .db
+        .claim_calendar_reminder(day_before)
+        .await
+        .unwrap()
+        .is_none());
+
+    // The next one comes due later
+    let later = harness
+        .db
+        .claim_calendar_reminder(i64::MAX)
+        .await
+        .unwrap()
+        .expect("two hours before");
+    assert_eq!(later.fire_at, 1_800_000_000_000 - 2 * 60 * 60_000);
+
+    // Old sent and skipped ones are cleaned up; pending ones never are
+    harness.db.skip_calendar_reminder(&later.id).await.unwrap();
+    assert_eq!(
+        harness
+            .db
+            .delete_old_calendar_reminders(i64::MAX)
+            .await
+            .unwrap(),
+        2
+    );
 }

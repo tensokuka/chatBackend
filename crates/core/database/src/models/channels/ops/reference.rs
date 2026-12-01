@@ -1,8 +1,8 @@
 use std::collections::hash_map::Entry;
 
 use super::AbstractChannels;
-use crate::util::ChunkedDatabaseGenerator;
 use crate::ReferenceDb;
+use crate::util::ChunkedDatabaseGenerator;
 use crate::{Channel, FieldsChannel, PartialChannel};
 use revolt_permissions::OverrideField;
 use revolt_result::Result;

@@ -1,12 +1,12 @@
 use futures::future::join_all;
 use revolt_database::{
-    util::{permissions::DatabasePermissionQuery, reference::Reference},
     Database, Member, User,
+    util::{permissions::DatabasePermissionQuery, reference::Reference},
 };
 use revolt_models::v0;
 use revolt_permissions::PermissionQuery;
-use revolt_result::{create_error, Result};
-use rocket::{serde::json::Json, State};
+use revolt_result::{Result, create_error};
+use rocket::{State, serde::json::Json};
 use serde::{Deserialize, Serialize};
 
 /// # Query Parameters

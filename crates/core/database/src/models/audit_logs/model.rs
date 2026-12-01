@@ -4,7 +4,9 @@ use iso8601_timestamp::Timestamp;
 use revolt_config::config;
 use ulid::Ulid;
 
-use crate::{Database, PartialChannel, PartialMember, PartialRole, PartialServer, User, PartialEmoji};
+use crate::{
+    Database, PartialChannel, PartialEmoji, PartialMember, PartialRole, PartialServer, User,
+};
 use revolt_models::v0;
 use revolt_permissions::OverrideField;
 use revolt_result::Result;

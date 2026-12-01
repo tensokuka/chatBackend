@@ -1,7 +1,7 @@
 use std::time::{Duration, SystemTime};
 
 use crate::{AbstractMFATickets, MFATicket, MongoDb};
-use bson::{to_document, Document};
+use bson::{Document, to_document};
 use iso8601_timestamp::Timestamp;
 use mongodb::options::UpdateOptions;
 use revolt_result::Result;

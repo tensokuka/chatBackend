@@ -1,9 +1,9 @@
 use revolt_database::{Channel, Database, RelationshipStatus, User};
 use revolt_models::v0;
-use revolt_result::{create_error, Result};
+use revolt_result::{Result, create_error};
 
-use rocket::serde::json::Json;
 use rocket::State;
+use rocket::serde::json::Json;
 use validator::Validate;
 
 /// # Create Group
@@ -41,11 +41,11 @@ pub async fn create_group(
 
 #[cfg(test)]
 mod test {
+    use crate::util::test::PubSubTestHelper;
     use crate::{rocket, util::test::TestHarness};
     use revolt_database::events::client::EventV1;
     use revolt_models::v0;
     use rocket::http::{ContentType, Header, Status};
-    use crate::util::test::PubSubTestHelper;
 
     #[rocket::async_test]
     async fn create_group() {

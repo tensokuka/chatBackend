@@ -1,14 +1,17 @@
-use revolt_database::{util::reference::Reference, Channel, Database, Invite};
+use revolt_database::{Channel, Database, Invite, util::reference::Reference};
 use revolt_models::v0;
 use revolt_result::Result;
-use rocket::{serde::json::Json, State};
+use rocket::{State, serde::json::Json};
 
 /// # Fetch Invite
 ///
 /// Fetch an invite by its id.
 #[openapi(tag = "Invites")]
 #[get("/<target>")]
-pub async fn fetch(db: &State<Database>, target: Reference<'_>) -> Result<Json<v0::InviteResponse>> {
+pub async fn fetch(
+    db: &State<Database>,
+    target: Reference<'_>,
+) -> Result<Json<v0::InviteResponse>> {
     Ok(Json(match target.as_invite(db).await? {
         Invite::Server {
             channel, creator, ..
@@ -74,7 +77,10 @@ pub async fn fetch(db: &State<Database>, target: Reference<'_>) -> Result<Json<v
 mod test {
     use crate::{rocket, util::test::TestHarness};
     use revolt_database::{Channel, Server};
-    use revolt_models::v0::{DataCreateGroup, DataCreateInvite, DataCreateServerChannel, Invite, InviteResponse, LegacyServerChannelType};
+    use revolt_models::v0::{
+        DataCreateGroup, DataCreateInvite, DataCreateServerChannel, Invite, InviteResponse,
+        LegacyServerChannelType,
+    };
     use rocket::http::Status;
 
     #[rocket::async_test]
@@ -201,7 +207,7 @@ mod test {
                 name: "Voice Channel".to_string(),
                 description: None,
                 nsfw: Some(false),
-                voice: None
+                voice: None,
             },
             true,
         )

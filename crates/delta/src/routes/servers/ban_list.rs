@@ -4,10 +4,10 @@ use revolt_database::util::reference::Reference;
 use revolt_database::{Database, User};
 use revolt_models::v0;
 
-use revolt_permissions::{calculate_server_permissions, ChannelPermission};
+use revolt_permissions::{ChannelPermission, calculate_server_permissions};
 use revolt_result::Result;
-use rocket::serde::json::Json;
 use rocket::State;
+use rocket::serde::json::Json;
 
 /// # Fetch Bans
 ///

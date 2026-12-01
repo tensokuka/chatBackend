@@ -48,7 +48,9 @@ impl ChunkedServerMembersGenerator {
                     let value = cursor.next(session).await;
                     value.map(|val| val.expect("Failed to fetch the next member"))
                 } else {
-                    warn!("Attempted to access a (MongoDb) server member generator without first setting a cursor");
+                    warn!(
+                        "Attempted to access a (MongoDb) server member generator without first setting a cursor"
+                    );
                     None
                 }
             }
@@ -62,7 +64,9 @@ impl ChunkedServerMembersGenerator {
                         Some(resp.clone())
                     }
                 } else {
-                    warn!("Attempted to access a (Reference) server member generator without first providing data");
+                    warn!(
+                        "Attempted to access a (Reference) server member generator without first providing data"
+                    );
                     None
                 }
             }

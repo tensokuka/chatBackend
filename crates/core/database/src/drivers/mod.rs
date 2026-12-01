@@ -2,7 +2,6 @@
 mod mongodb;
 mod reference;
 
-
 use rand::Rng;
 use revolt_config::config;
 

@@ -1,13 +1,13 @@
 //! Change account password.
 //! PATCH /account/change/password
 use revolt_database::{
-    util::password::{assert_safe, hash_password},
     Account, Database, ValidatedTicket,
+    util::password::{assert_safe, hash_password},
 };
 use revolt_models::v0;
-use revolt_result::{create_error, Result};
-use rocket::serde::json::Json;
+use revolt_result::{Result, create_error};
 use rocket::State;
+use rocket::serde::json::Json;
 use rocket_empty::EmptyResponse;
 
 /// # Change Password

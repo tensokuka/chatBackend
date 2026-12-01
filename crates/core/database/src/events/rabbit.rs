@@ -31,12 +31,26 @@ pub struct FRReceivedPayload {
     pub user: String,
 }
 
-#[derive(Serialize, Deserialize, Clone)]
+/// A plain notification, not tied to a message
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct GenericPayload {
     pub title: String,
     pub body: String,
+    #[serde(default)]
     pub icon: Option<String>,
-    pub user: User,
+    /// Opened when the notification is tapped
+    #[serde(default)]
+    pub url: Option<String>,
+    /// Notifications with the same tag replace each other
+    #[serde(default)]
+    pub tag: Option<String>,
+}
+
+/// A generic notification for some users, as queued for pushd
+#[derive(Serialize, Deserialize)]
+pub struct GenericMessagePayload {
+    pub users: Vec<String>,
+    pub notification: GenericPayload,
 }
 
 #[derive(Serialize, Deserialize, Clone)]

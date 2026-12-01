@@ -1,10 +1,10 @@
 use revolt_config::config;
 use revolt_database::{
+    AMQP, Database, Message, User,
     util::{idempotency::IdempotencyKey, permissions::DatabasePermissionQuery},
-    Database, Message, User, AMQP,
 };
 use revolt_models::v0::{self, CalendarEvent};
-use revolt_permissions::{calculate_channel_permissions, ChannelPermission, PermissionQuery};
+use revolt_permissions::{ChannelPermission, PermissionQuery, calculate_channel_permissions};
 use revolt_result::Result;
 use ulid::Ulid;
 

@@ -1,11 +1,10 @@
 //! Create a new MFA ticket or validate an existing one.
 //! PUT /mfa/ticket
-use revolt_result::{Result, create_error};
 use revolt_database::{Account, Database, MFATicket, UnvalidatedTicket};
 use revolt_models::v0;
-use rocket::serde::json::Json;
+use revolt_result::{Result, create_error};
 use rocket::State;
-
+use rocket::serde::json::Json;
 
 /// # Create MFA ticket
 ///
@@ -44,16 +43,17 @@ pub async fn create_ticket(
 mod tests {
     use crate::{rocket, util::test::TestHarness};
     use revolt_database::Totp;
-    use rocket::http::{Header, Status};
     use revolt_models::v0;
     use revolt_result::{Error, ErrorType};
+    use rocket::http::{Header, Status};
 
     #[rocket::async_test]
     async fn success() {
         let harness = TestHarness::new().await;
         let (_, session, _) = harness.new_user().await;
 
-        let res = harness.client
+        let res = harness
+            .client
             .put("/auth/mfa/ticket")
             .header(Header::new("X-Session-Token", session.token.clone()))
             .body(
@@ -79,7 +79,8 @@ mod tests {
         };
         account.save(&harness.db).await.unwrap();
 
-        let res = harness.client
+        let res = harness
+            .client
             .put("/auth/mfa/ticket")
             .header(Header::new("X-Session-Token", session.token.clone()))
             .body(
@@ -107,7 +108,8 @@ mod tests {
         };
         account.save(&harness.db).await.unwrap();
 
-        let res = harness.client
+        let res = harness
+            .client
             .put("/auth/mfa/ticket")
             .header(Header::new("X-Session-Token", session.token.clone()))
             .body(
@@ -136,7 +138,8 @@ mod tests {
         };
         account.save(&harness.db).await.unwrap();
 
-        let res = harness.client
+        let res = harness
+            .client
             .put("/auth/mfa/ticket")
             .header(Header::new("X-Session-Token", session.token.clone()))
             .body(

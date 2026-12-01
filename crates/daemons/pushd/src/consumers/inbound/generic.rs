@@ -3,9 +3,9 @@ use std::{collections::HashMap, sync::Arc};
 use crate::utils::Consumer;
 use anyhow::Result;
 use async_trait::async_trait;
-use lapin::{message::Delivery, Channel, Connection};
+use lapin::{Channel, Connection, message::Delivery};
 use log::debug;
-use revolt_database::{events::rabbit::*, Database};
+use revolt_database::{Database, events::rabbit::*};
 
 #[derive(Clone)]
 #[allow(unused)]
@@ -17,11 +17,7 @@ pub struct GenericConsumer {
 
 #[async_trait]
 impl Consumer for GenericConsumer {
-    async fn create(
-        db: Database,
-        connection: Arc<Connection>,
-        channel: Arc<Channel>,
-    ) -> Self {
+    async fn create(db: Database, connection: Arc<Connection>, channel: Arc<Channel>) -> Self {
         Self {
             db,
             connection,
@@ -35,9 +31,9 @@ impl Consumer for GenericConsumer {
 
     /// This consumer handles delegating messages into their respective platform queues.
     async fn consume(&self, delivery: Delivery) -> Result<()> {
-        let payload: MessageSentPayload = serde_json::from_slice(&delivery.data)?;
+        let payload: GenericMessagePayload = serde_json::from_slice(&delivery.data)?;
 
-        debug!("Received message event on origin");
+        debug!("Received generic notification on origin");
 
         if let Ok(sessions) = self
             .db
@@ -48,9 +44,7 @@ impl Consumer for GenericConsumer {
             for session in sessions {
                 if let Some(sub) = session.subscription {
                     let mut sendable = PayloadToService {
-                        notification: PayloadKind::MessageNotification(
-                            payload.notification.clone(),
-                        ),
+                        notification: PayloadKind::Generic(payload.notification.clone()),
                         token: sub.auth,
                         user_id: session.user_id,
                         session_id: session.id,

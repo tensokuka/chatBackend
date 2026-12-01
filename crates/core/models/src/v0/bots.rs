@@ -109,7 +109,7 @@ auto_derived!(
             feature = "serde",
             serde(skip_serializing_if = "Option::is_none", default)
         )]
-        pub default_permissions: Option<i64>
+        pub default_permissions: Option<i64>,
     }
 
     /// Bot Response

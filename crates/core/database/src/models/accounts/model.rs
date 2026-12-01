@@ -6,12 +6,12 @@ use revolt_result::Result;
 use serde_json::json;
 
 use crate::{
+    Database, MFATicket, Session,
     events::client::EventV1,
     util::{
         email::{email_templates, normalise_email, send_email},
         password::hash_password,
     },
-    Database, MFATicket, Session,
 };
 use revolt_models::v0;
 

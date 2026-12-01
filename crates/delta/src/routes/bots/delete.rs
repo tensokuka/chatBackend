@@ -1,9 +1,9 @@
 use revolt_database::{
-    util::reference::Reference,
-    voice::{remove_user_from_voice_channels, VoiceClient},
     Database, User,
+    util::reference::Reference,
+    voice::{VoiceClient, remove_user_from_voice_channels},
 };
-use revolt_result::{create_error, Result};
+use revolt_result::{Result, create_error};
 use rocket::State;
 use rocket_empty::EmptyResponse;
 
@@ -32,10 +32,10 @@ pub async fn delete_bot(
 
 #[cfg(test)]
 mod test {
-    use crate::{rocket, util::test::TestHarness};
-    use revolt_database::{events::client::EventV1, Bot};
-    use rocket::http::{Header, Status};
     use crate::util::test::PubSubTestHelper;
+    use crate::{rocket, util::test::TestHarness};
+    use revolt_database::{Bot, events::client::EventV1};
+    use rocket::http::{Header, Status};
 
     #[rocket::async_test]
     async fn delete_bot() {

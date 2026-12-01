@@ -1,5 +1,5 @@
-use bson::to_document;
 use bson::Document;
+use bson::to_document;
 use revolt_config::report_internal_error;
 use revolt_result::Result;
 

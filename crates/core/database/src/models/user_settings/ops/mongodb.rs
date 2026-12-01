@@ -1,6 +1,6 @@
 use ::mongodb::options::FindOneOptions;
-use bson::to_bson;
 use bson::Document;
+use bson::to_bson;
 use mongodb::options::UpdateOptions;
 use revolt_result::Result;
 

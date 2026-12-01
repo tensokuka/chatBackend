@@ -1,4 +1,4 @@
-use vergen::{vergen, Config};
+use vergen::{Config, vergen};
 
 use std::process::Command;
 

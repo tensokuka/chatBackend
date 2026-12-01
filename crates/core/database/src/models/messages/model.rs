@@ -1,11 +1,11 @@
 use indexmap::{IndexMap, IndexSet};
 use iso8601_timestamp::Timestamp;
-use revolt_config::{config, FeaturesLimits};
+use revolt_config::{FeaturesLimits, config};
 use revolt_models::v0::{
     self, BulkMessageResponse, DataMessageSend, Embed, MessageAuthor, MessageFlags, MessageSort,
     MessageWebhook, PushNotification, ReplyIntent, SendableEmbed, Text,
 };
-use revolt_permissions::{calculate_channel_permissions, ChannelPermission, PermissionValue};
+use revolt_permissions::{ChannelPermission, PermissionValue, calculate_channel_permissions};
 use revolt_result::{ErrorType, Result};
 use std::str::FromStr;
 use std::time::SystemTime;
@@ -13,10 +13,14 @@ use std::{collections::HashSet, hash::RandomState};
 use ulid::Ulid;
 use validator::Validate;
 
-use crate::{events::client::EventV1, util::{
-    bulk_permissions::BulkDatabasePermissionQuery, idempotency::IdempotencyKey,
-    permissions::DatabasePermissionQuery,
-}, Channel, Database, Emoji, EmojiParent, File, User, AMQP};
+use crate::{
+    AMQP, Channel, Database, Emoji, EmojiParent, File, User,
+    events::client::EventV1,
+    util::{
+        bulk_permissions::BulkDatabasePermissionQuery, idempotency::IdempotencyKey,
+        permissions::DatabasePermissionQuery,
+    },
+};
 
 #[cfg(feature = "tasks")]
 use crate::tasks::{self, ack::AckEvent};
@@ -1007,7 +1011,9 @@ impl Message {
                 if Message::any_foreign_emoji(db, &server_id, &[emoji.to_string()]).await? {
                     calculate_channel_permissions(query)
                         .await
-                        .throw_if_lacking_channel_permission(ChannelPermission::UseExternalEmojis)?;
+                        .throw_if_lacking_channel_permission(
+                            ChannelPermission::UseExternalEmojis,
+                        )?;
                 }
             }
         }

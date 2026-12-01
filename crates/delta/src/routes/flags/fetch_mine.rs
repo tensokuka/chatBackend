@@ -1,7 +1,7 @@
-use revolt_database::{user_feature_flags, Database, User};
+use revolt_database::{Database, User, user_feature_flags};
 use revolt_models::v0;
 use revolt_result::Result;
-use rocket::{serde::json::Json, State};
+use rocket::{State, serde::json::Json};
 
 /// # Fetch My Feature Flags
 ///
@@ -19,7 +19,7 @@ mod test {
         rocket,
         util::test::{PubSubTestHelper, TestHarness},
     };
-    use revolt_database::{edit_feature_flag, events::client::EventV1, FeatureFlag};
+    use revolt_database::{FeatureFlag, edit_feature_flag, events::client::EventV1};
     use revolt_models::v0;
     use rocket::http::{Header, Status};
 
@@ -70,7 +70,10 @@ mod test {
         let response = harness
             .client
             .get("/flags/@me")
-            .header(Header::new("x-session-token", other_session.token.to_string()))
+            .header(Header::new(
+                "x-session-token",
+                other_session.token.to_string(),
+            ))
             .dispatch()
             .await;
         let flags: v0::UserFeatureFlags = response.into_json().await.expect("flags");

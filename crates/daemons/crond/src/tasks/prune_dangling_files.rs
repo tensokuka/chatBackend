@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use revolt_database::{iso8601_timestamp::Timestamp, Database};
+use revolt_database::{Database, iso8601_timestamp::Timestamp};
 use revolt_result::Result;
 use tokio::time::sleep;
 

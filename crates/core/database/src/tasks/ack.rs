@@ -1,5 +1,5 @@
 // Queue Type: Debounced
-use crate::{Database, Message, AMQP};
+use crate::{AMQP, Database, Message};
 
 use deadqueue::limited::Queue;
 use once_cell::sync::Lazy;

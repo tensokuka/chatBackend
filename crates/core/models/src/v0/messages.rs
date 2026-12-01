@@ -11,7 +11,7 @@ use rocket::{FromForm, FromFormField};
 
 use iso8601_timestamp::Timestamp;
 
-use super::{Channel, Embed, File, Member, MessageWebhook, Metadata, User, Webhook, RE_COLOUR};
+use super::{Channel, Embed, File, Member, MessageWebhook, Metadata, RE_COLOUR, User, Webhook};
 
 auto_derived_partial!(
     /// Message
@@ -568,7 +568,7 @@ impl PushNotification {
 
 #[cfg(test)]
 mod tests {
-    use super::{describe_attachments, File};
+    use super::{File, describe_attachments};
 
     fn file(metadata: serde_json::Value) -> File {
         serde_json::from_value(serde_json::json!({
@@ -594,7 +594,10 @@ mod tests {
     fn describes_what_was_shared() {
         assert_eq!(describe_attachments(&[]), None);
         assert_eq!(describe_attachments(&[image()]).unwrap(), "Shared an image");
-        assert_eq!(describe_attachments(&[image(), image()]).unwrap(), "Shared 2 images");
+        assert_eq!(
+            describe_attachments(&[image(), image()]).unwrap(),
+            "Shared 2 images"
+        );
         assert_eq!(describe_attachments(&[video()]).unwrap(), "Shared a video");
         assert_eq!(
             describe_attachments(&[file(serde_json::json!({ "type": "Audio" }))]).unwrap(),

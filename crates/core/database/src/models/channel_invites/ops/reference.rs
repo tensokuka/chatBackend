@@ -84,8 +84,18 @@ impl AbstractChannelInvites for ReferenceDb {
             .iter()
             .filter(|(_, invite)| {
                 let (expires, uses, max_uses) = match invite {
-                    Invite::Server { expires, uses, max_uses, .. }
-                    | Invite::Group { expires, uses, max_uses, .. } => (expires, uses, max_uses),
+                    Invite::Server {
+                        expires,
+                        uses,
+                        max_uses,
+                        ..
+                    }
+                    | Invite::Group {
+                        expires,
+                        uses,
+                        max_uses,
+                        ..
+                    } => (expires, uses, max_uses),
                 };
 
                 let is_time_expired = matches!(expires, Some(expires) if *expires <= now);

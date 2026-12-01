@@ -188,9 +188,13 @@ macro_rules! database_test {
         .await
         .expect("Database connection failed.");
 
-        $crate::AMQP::new_auto().await
-        .connection().create_channel().await
-        .expect("channel").exchange_declare(
+        $crate::AMQP::new_auto()
+            .await
+            .connection()
+            .create_channel()
+            .await
+            .expect("channel")
+            .exchange_declare(
                 "revolt.default".into(),
                 ExchangeKind::Topic,
                 ExchangeDeclareOptions {

@@ -42,7 +42,10 @@ impl FeatureFlag {
 
     /// Look a flag up by its key
     pub fn from_key(key: &str) -> Option<FeatureFlag> {
-        FeatureFlag::ALL.iter().copied().find(|flag| flag.key() == key)
+        FeatureFlag::ALL
+            .iter()
+            .copied()
+            .find(|flag| flag.key() == key)
     }
 }
 

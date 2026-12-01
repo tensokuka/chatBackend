@@ -1,7 +1,7 @@
-use revolt_database::{calendar_access, Database, User};
+use revolt_database::{Database, User, calendar_access};
 use revolt_models::v0;
-use revolt_result::{create_error, Result};
-use rocket::{serde::json::Json, State};
+use revolt_result::{Result, create_error};
+use rocket::{State, serde::json::Json};
 
 /// # Fetch Calendar Settings
 ///

@@ -1,4 +1,4 @@
-use bson::{to_document, Document};
+use bson::{Document, to_document};
 use futures::StreamExt;
 use mongodb::options::{FindOptions, ReplaceOptions};
 use revolt_result::Result;
@@ -12,7 +12,8 @@ static COL: &str = "notification_prefs";
 #[async_trait]
 impl AbstractNotificationPrefs for MongoDb {
     async fn set_notification_prefs(&self, prefs: &NotificationPrefs) -> Result<()> {
-        let document = to_document(prefs).map_err(|_| create_database_error!("to_document", COL))?;
+        let document =
+            to_document(prefs).map_err(|_| create_database_error!("to_document", COL))?;
         self.col::<Document>(COL)
             .replace_one(doc! { "_id": &prefs.id }, document)
             .with_options(ReplaceOptions::builder().upsert(true).build())

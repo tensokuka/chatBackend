@@ -1,8 +1,8 @@
 //! Fetch recovery codes for an account.
 //! POST /mfa/recovery
-use rocket::serde::json::Json;
 use revolt_database::{Account, ValidatedTicket};
 use revolt_result::Result;
+use rocket::serde::json::Json;
 
 /// # Fetch Recovery Codes
 ///
@@ -22,7 +22,6 @@ mod tests {
     use revolt_database::MFATicket;
     use rocket::http::{ContentType, Header, Status};
 
-
     #[rocket::async_test]
     async fn success() {
         let harness = TestHarness::new().await;
@@ -31,7 +30,8 @@ mod tests {
         let ticket = MFATicket::new(account.id, true);
         ticket.save(&harness.db).await.unwrap();
 
-        let res = harness.client
+        let res = harness
+            .client
             .post("/auth/mfa/recovery")
             .header(Header::new("X-Session-Token", session.token))
             .header(Header::new("X-MFA-Ticket", ticket.token))

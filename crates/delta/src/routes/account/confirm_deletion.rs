@@ -3,8 +3,8 @@
 use revolt_database::Database;
 use revolt_models::v0;
 use revolt_result::Result;
-use rocket::serde::json::Json;
 use rocket::State;
+use rocket::serde::json::Json;
 use rocket_empty::EmptyResponse;
 
 /// # Confirm Account Deletion

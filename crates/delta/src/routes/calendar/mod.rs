@@ -3,6 +3,7 @@ use rocket::Route;
 
 mod announce;
 mod events;
+mod prefs;
 mod proposals;
 mod rsvp;
 mod settings;
@@ -25,6 +26,9 @@ pub fn routes() -> (Vec<Route>, OpenApi) {
         proposals::summary,
         rsvp::set,
         rsvp::remove,
+        rsvp::reminders,
+        prefs::fetch,
+        prefs::edit,
         settings::fetch,
         settings::edit,
     ]

@@ -1,10 +1,10 @@
 use revolt_models::v0::{
-    CalendarEvent, CalendarEventStatus, CalendarRsvp, CalendarRsvpKey, CalendarSettings,
-    CalendarVote,
+    CalendarEvent, CalendarEventStatus, CalendarPrefs, CalendarRsvp, CalendarRsvpKey,
+    CalendarSettings, CalendarVote,
 };
 use revolt_result::Result;
 
-use crate::{event_in_range, ReferenceDb};
+use crate::{CalendarReminder, CalendarReminderState, ReferenceDb, event_in_range};
 
 use super::AbstractCalendar;
 
@@ -63,6 +63,10 @@ impl AbstractCalendar for ReferenceDb {
             .lock()
             .await
             .retain(|key, _| key.event != id);
+        self.calendar_reminders
+            .lock()
+            .await
+            .retain(|_, reminder| reminder.event != id);
         self.calendar_events.lock().await.remove(id);
         Ok(())
     }
@@ -147,5 +151,101 @@ impl AbstractCalendar for ReferenceDb {
             .await
             .insert(settings.server.clone(), settings.clone());
         Ok(())
+    }
+
+    async fn fetch_calendar_prefs(&self, user: &str) -> Result<CalendarPrefs> {
+        Ok(self
+            .calendar_prefs
+            .lock()
+            .await
+            .get(user)
+            .cloned()
+            .unwrap_or_else(|| CalendarPrefs::defaults(user)))
+    }
+
+    async fn fetch_calendar_prefs_many(&self, users: &[String]) -> Result<Vec<CalendarPrefs>> {
+        Ok(self
+            .calendar_prefs
+            .lock()
+            .await
+            .values()
+            .filter(|prefs| users.contains(&prefs.user))
+            .cloned()
+            .collect())
+    }
+
+    async fn set_calendar_prefs(&self, prefs: &CalendarPrefs) -> Result<()> {
+        self.calendar_prefs
+            .lock()
+            .await
+            .insert(prefs.user.clone(), prefs.clone());
+        Ok(())
+    }
+
+    async fn insert_calendar_reminders(&self, reminders: &[CalendarReminder]) -> Result<()> {
+        let mut stored = self.calendar_reminders.lock().await;
+        for reminder in reminders {
+            stored
+                .entry(reminder.id.clone())
+                .or_insert_with(|| reminder.clone());
+        }
+        Ok(())
+    }
+
+    async fn fetch_calendar_reminders(&self, event: &str) -> Result<Vec<CalendarReminder>> {
+        let mut reminders: Vec<CalendarReminder> = self
+            .calendar_reminders
+            .lock()
+            .await
+            .values()
+            .filter(|reminder| reminder.event == event)
+            .cloned()
+            .collect();
+        reminders.sort_by_key(|reminder| reminder.fire_at);
+        Ok(reminders)
+    }
+
+    async fn delete_pending_calendar_reminders(
+        &self,
+        event: &str,
+        user: Option<&str>,
+    ) -> Result<()> {
+        self.calendar_reminders.lock().await.retain(|_, reminder| {
+            !(reminder.event == event
+                && reminder.state == CalendarReminderState::Pending
+                && user.is_none_or(|user| reminder.user.as_deref() == Some(user)))
+        });
+        Ok(())
+    }
+
+    async fn claim_calendar_reminder(&self, now: i64) -> Result<Option<CalendarReminder>> {
+        let mut stored = self.calendar_reminders.lock().await;
+        let due = stored
+            .values_mut()
+            .filter(|reminder| {
+                reminder.state == CalendarReminderState::Pending && reminder.fire_at <= now
+            })
+            .min_by_key(|reminder| reminder.fire_at);
+
+        Ok(due.map(|reminder| {
+            reminder.state = CalendarReminderState::Sent;
+            reminder.clone()
+        }))
+    }
+
+    async fn skip_calendar_reminder(&self, id: &str) -> Result<()> {
+        if let Some(reminder) = self.calendar_reminders.lock().await.get_mut(id) {
+            reminder.state = CalendarReminderState::Skipped;
+        }
+        Ok(())
+    }
+
+    async fn delete_old_calendar_reminders(&self, before: i64) -> Result<u64> {
+        let mut stored = self.calendar_reminders.lock().await;
+        let count = stored.len();
+        stored.retain(|_, reminder| {
+            reminder.state == CalendarReminderState::Pending || reminder.fire_at >= before
+        });
+        Ok((count - stored.len()) as u64)
     }
 }
