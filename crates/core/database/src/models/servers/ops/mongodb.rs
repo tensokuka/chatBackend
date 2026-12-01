@@ -1,4 +1,4 @@
-use bson::{to_document, Bson, Document};
+use bson::{Bson, Document, to_document};
 use futures::StreamExt;
 use revolt_result::Result;
 

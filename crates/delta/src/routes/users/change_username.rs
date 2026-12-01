@@ -1,9 +1,9 @@
 use once_cell::sync::Lazy;
 use regex::Regex;
-use revolt_database::{Database, User, Account};
+use revolt_database::{Account, Database, User};
 use revolt_models::v0;
-use revolt_result::{create_error, Result};
-use rocket::{serde::json::Json, State};
+use revolt_result::{Result, create_error};
+use rocket::{State, serde::json::Json};
 use serde::{Deserialize, Serialize};
 use validator::Validate;
 

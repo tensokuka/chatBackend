@@ -1,15 +1,17 @@
 use revolt_database::{
-    apply_calendar_edit, calendar_access, calendar_event_access, events::client::EventV1,
-    new_calendar_event, now_ms, publish_calendar_event, require_members, Database, User, AMQP,
+    AMQP, CalendarNotice, Database, User, apply_calendar_edit, calendar_access,
+    calendar_event_access, calendar_participants, events::client::EventV1, new_calendar_event,
+    notify_calendar_change, now_ms, publish_calendar_event, refresh_calendar_reminders,
+    require_members,
 };
 use revolt_models::v0::{self, CalendarEventStatus};
-use revolt_result::{create_error, Result};
-use rocket::{serde::json::Json, State};
+use revolt_result::{Result, create_error};
+use rocket::{State, serde::json::Json};
 use rocket_empty::EmptyResponse;
 use ulid::Ulid;
 use validator::Validate;
 
-use super::announce::{announce, Announcement};
+use super::announce::{Announcement, announce};
 
 fn validate<T: Validate>(data: &T) -> Result<()> {
     data.validate().map_err(|error| {
@@ -105,6 +107,7 @@ pub async fn create(
         Announcement::Created
     };
     announce(db, amqp, &user, &event, kind).await;
+    refresh_calendar_reminders(db, &event, None).await;
 
     Ok(Json(event))
 }
@@ -116,6 +119,7 @@ pub async fn create(
 #[patch("/events/<id>", data = "<data>")]
 pub async fn edit(
     db: &State<Database>,
+    amqp: &State<AMQP>,
     user: User,
     id: String,
     data: Json<v0::DataEditCalendarEvent>,
@@ -134,6 +138,7 @@ pub async fn edit(
         require_members(db, &event.server, co_hosts).await?;
     }
 
+    let sequence = event.sequence;
     if apply_calendar_edit(&mut event, data, now_ms())? {
         db.update_calendar_event(&event).await?;
         publish_calendar_event(
@@ -144,6 +149,14 @@ pub async fn edit(
             },
         )
         .await;
+        refresh_calendar_reminders(db, &event, None).await;
+
+        // The time or place moved
+        if event.sequence != sequence && event.status == CalendarEventStatus::Confirmed {
+            let people = calendar_participants(db, &event).await.unwrap_or_default();
+            notify_calendar_change(db, amqp, &event, CalendarNotice::Changed, &user.id, people)
+                .await;
+        }
     }
 
     Ok(Json(event))
@@ -197,6 +210,18 @@ pub async fn cancel(
         )
         .await;
         announce(db, amqp, &user, &event, Announcement::Cancelled).await;
+        refresh_calendar_reminders(db, &event, None).await;
+
+        let people = calendar_participants(db, &event).await.unwrap_or_default();
+        notify_calendar_change(
+            db,
+            amqp,
+            &event,
+            CalendarNotice::Cancelled,
+            &user.id,
+            people,
+        )
+        .await;
     }
 
     Ok(EmptyResponse)

@@ -70,7 +70,11 @@ fn decide(
         return Decision::Skip;
     }
 
-    match user.status.as_ref().and_then(|status| status.presence.as_ref()) {
+    match user
+        .status
+        .as_ref()
+        .and_then(|status| status.presence.as_ref())
+    {
         Some(Presence::Busy) => Decision::Skip,
         Some(Presence::Focus) if !candidate.mentioned => Decision::Skip,
         // Chosen by hand to say they're away
@@ -190,24 +194,42 @@ mod tests {
         let me = user(None);
 
         // Default for servers is mentions only
-        assert_eq!(decide(&ctx, &candidate(false), None, Some(&me), 0), Decision::Skip);
-        assert_eq!(decide(&ctx, &candidate(true), None, Some(&me), 0), Decision::PushIfAway);
+        assert_eq!(
+            decide(&ctx, &candidate(false), None, Some(&me), 0),
+            Decision::Skip
+        );
+        assert_eq!(
+            decide(&ctx, &candidate(true), None, Some(&me), 0),
+            Decision::PushIfAway
+        );
 
         // All on the server, but None on this channel
         let p = prefs(r#"{"server":{"S":"all"},"channel":{"C":"none"}}"#);
-        assert_eq!(decide(&ctx, &candidate(true), Some(&p), Some(&me), 0), Decision::Skip);
+        assert_eq!(
+            decide(&ctx, &candidate(true), Some(&p), Some(&me), 0),
+            Decision::Skip
+        );
 
         // All on the channel
         let p = prefs(r#"{"channel":{"C":"all"}}"#);
-        assert_eq!(decide(&ctx, &candidate(false), Some(&p), Some(&me), 0), Decision::PushIfAway);
+        assert_eq!(
+            decide(&ctx, &candidate(false), Some(&p), Some(&me), 0),
+            Decision::PushIfAway
+        );
 
         // Muted server, even when mentioned
         let p = prefs(r#"{"channel":{"C":"all"},"server_mutes":{"S":{}}}"#);
-        assert_eq!(decide(&ctx, &candidate(true), Some(&p), Some(&me), 0), Decision::Skip);
+        assert_eq!(
+            decide(&ctx, &candidate(true), Some(&p), Some(&me), 0),
+            Decision::Skip
+        );
 
         // A mute that has ended
         let p = prefs(r#"{"channel_mutes":{"C":{"until":10}}}"#);
-        assert_eq!(decide(&ctx, &candidate(true), Some(&p), Some(&me), 11), Decision::PushIfAway);
+        assert_eq!(
+            decide(&ctx, &candidate(true), Some(&p), Some(&me), 11),
+            Decision::PushIfAway
+        );
     }
 
     #[test]
@@ -215,17 +237,32 @@ mod tests {
         let ctx = context(NotificationLevel::All);
 
         let busy = user(Some(Presence::Busy));
-        assert_eq!(decide(&ctx, &candidate(true), None, Some(&busy), 0), Decision::Skip);
+        assert_eq!(
+            decide(&ctx, &candidate(true), None, Some(&busy), 0),
+            Decision::Skip
+        );
 
         let focus = user(Some(Presence::Focus));
-        assert_eq!(decide(&ctx, &candidate(false), None, Some(&focus), 0), Decision::Skip);
-        assert_eq!(decide(&ctx, &candidate(true), None, Some(&focus), 0), Decision::PushIfAway);
+        assert_eq!(
+            decide(&ctx, &candidate(false), None, Some(&focus), 0),
+            Decision::Skip
+        );
+        assert_eq!(
+            decide(&ctx, &candidate(true), None, Some(&focus), 0),
+            Decision::PushIfAway
+        );
 
         let idle = user(Some(Presence::Idle));
-        assert_eq!(decide(&ctx, &candidate(false), None, Some(&idle), 0), Decision::Push);
+        assert_eq!(
+            decide(&ctx, &candidate(false), None, Some(&idle), 0),
+            Decision::Push
+        );
 
         let invisible = user(Some(Presence::Invisible));
-        assert_eq!(decide(&ctx, &candidate(false), None, Some(&invisible), 0), Decision::PushIfAway);
+        assert_eq!(
+            decide(&ctx, &candidate(false), None, Some(&invisible), 0),
+            Decision::PushIfAway
+        );
     }
 
     #[test]
@@ -234,13 +271,19 @@ mod tests {
 
         let mut author = candidate(true);
         author.user_id = "author".to_string();
-        assert_eq!(decide(&ctx, &author, None, Some(&user(None)), 0), Decision::Skip);
+        assert_eq!(
+            decide(&ctx, &author, None, Some(&user(None)), 0),
+            Decision::Skip
+        );
 
         let mut me = user(None);
         me.relations = Some(vec![Relationship {
             id: "author".to_string(),
             status: RelationshipStatus::Blocked,
         }]);
-        assert_eq!(decide(&ctx, &candidate(true), None, Some(&me), 0), Decision::Skip);
+        assert_eq!(
+            decide(&ctx, &candidate(true), None, Some(&me), 0),
+            Decision::Skip
+        );
     }
 }

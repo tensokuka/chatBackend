@@ -1,10 +1,11 @@
 use revolt_models::v0::{CalendarEvent, CalendarRsvpKey, CalendarVote, FeatureFlagRollout};
-use revolt_permissions::{calculate_server_permissions, ChannelPermission, PermissionQuery};
-use revolt_result::{create_error, Result};
+use revolt_permissions::{ChannelPermission, PermissionQuery, calculate_server_permissions};
+use revolt_result::{Result, create_error};
 
 use crate::{
-    can_manage_event, events::client::EventV1, feature_flag_states, flag_state, needs_vote, now_ms,
-    require_flag, util::permissions::DatabasePermissionQuery, Database, FeatureFlag, Server, User,
+    Database, FeatureFlag, Server, User, can_manage_event, events::client::EventV1,
+    feature_flag_states, flag_state, needs_vote, now_ms, require_flag,
+    util::permissions::DatabasePermissionQuery,
 };
 
 /// What a user may do on a server's calendar
@@ -150,6 +151,8 @@ pub async fn remove_calendar_answers(db: &Database, server_id: &str, user_id: &s
 
     for rsvp in db.fetch_calendar_rsvps(&ids).await? {
         if rsvp.id.user == user_id {
+            db.delete_pending_calendar_reminders(&rsvp.id.event, Some(user_id))
+                .await?;
             db.delete_calendar_rsvp(&rsvp.id).await?;
             publish_calendar_event(db, server_id, EventV1::CalendarRsvpDelete { id: rsvp.id })
                 .await;

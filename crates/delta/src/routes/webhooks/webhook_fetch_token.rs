@@ -1,7 +1,7 @@
-use revolt_database::{util::reference::Reference, Database};
+use revolt_database::{Database, util::reference::Reference};
 use revolt_models::v0::Webhook;
 use revolt_result::Result;
-use rocket::{serde::json::Json, State};
+use rocket::{State, serde::json::Json};
 
 /// # Gets a webhook
 ///

@@ -2,14 +2,15 @@ use std::{collections::HashMap, sync::Arc};
 
 use futures::lock::Mutex;
 use revolt_models::v0::{
-    CalendarEvent, CalendarRsvp, CalendarRsvpKey, CalendarSettings, CalendarVote,
+    CalendarEvent, CalendarPrefs, CalendarRsvp, CalendarRsvpKey, CalendarSettings, CalendarVote,
 };
 
 use crate::{
-    Account, AccountInvite, AuditLogEntry, Bot, Channel, ChannelCompositeKey, ChannelUnread,
-    DiscoverBan, DiscoverRequest, DiscoverRequestType, Emoji, FeatureFlagState, File, FileHash,
-    Invite, MFATicket, Member, MemberCompositeKey, Message, NotificationPrefs, PolicyChange,
-    RatelimitEvent, Report, Server, ServerBan, Session, Snapshot, User, UserSettings, Webhook,
+    Account, AccountInvite, AuditLogEntry, Bot, CalendarReminder, Channel, ChannelCompositeKey,
+    ChannelUnread, DiscoverBan, DiscoverRequest, DiscoverRequestType, Emoji, FeatureFlagState,
+    File, FileHash, Invite, MFATicket, Member, MemberCompositeKey, Message, NotificationPrefs,
+    PolicyChange, RatelimitEvent, Report, Server, ServerBan, Session, Snapshot, User, UserSettings,
+    Webhook,
 };
 
 database_derived!(
@@ -22,6 +23,8 @@ database_derived!(
         pub calendar_rsvps: Arc<Mutex<HashMap<CalendarRsvpKey, CalendarRsvp>>>,
         pub calendar_settings: Arc<Mutex<HashMap<String, CalendarSettings>>>,
         pub calendar_votes: Arc<Mutex<HashMap<CalendarRsvpKey, CalendarVote>>>,
+        pub calendar_prefs: Arc<Mutex<HashMap<String, CalendarPrefs>>>,
+        pub calendar_reminders: Arc<Mutex<HashMap<String, CalendarReminder>>>,
         pub channels: Arc<Mutex<HashMap<String, Channel>>>,
         pub channel_invites: Arc<Mutex<HashMap<String, Invite>>>,
         pub channel_unreads: Arc<Mutex<HashMap<ChannelCompositeKey, ChannelUnread>>>,

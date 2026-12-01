@@ -1,7 +1,7 @@
 use revolt_database::{Database, Session};
 use revolt_models::v0;
-use revolt_result::{create_database_error, Result};
-use rocket::{serde::json::Json, State};
+use revolt_result::{Result, create_database_error};
+use rocket::{State, serde::json::Json};
 use rocket_empty::EmptyResponse;
 
 /// # Push Subscribe

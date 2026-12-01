@@ -1,10 +1,10 @@
 use revolt_config::config;
 use revolt_database::{Database, Member, Server, User};
 use revolt_models::v0;
-use revolt_result::{create_error, Result};
+use revolt_result::{Result, create_error};
 
-use rocket::serde::json::Json;
 use rocket::State;
+use rocket::serde::json::Json;
 use validator::Validate;
 
 /// # Create Server

@@ -1,9 +1,9 @@
 use revolt_config::config;
-use revolt_database::{util::reference::Reference, Database, DiscoverRequestType, User};
+use revolt_database::{Database, DiscoverRequestType, User, util::reference::Reference};
 use revolt_models::v0;
 
-use revolt_result::{create_error, Result};
-use rocket::{serde::json::Json, State};
+use revolt_result::{Result, create_error};
+use rocket::{State, serde::json::Json};
 
 /// # Get Discover request status
 ///

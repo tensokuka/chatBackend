@@ -1,12 +1,12 @@
-use revolt_database::{events::client::EventV1, Database, Report, Snapshot, SnapshotContent, User};
+use revolt_database::{Database, Report, Snapshot, SnapshotContent, User, events::client::EventV1};
 use revolt_models::v0::{ReportStatus, ReportedContent};
-use revolt_result::{create_error, Result};
+use revolt_result::{Result, create_error};
 use rocket_empty::EmptyResponse;
 use serde::Deserialize;
 use ulid::Ulid;
 use validator::Validate;
 
-use rocket::{serde::json::Json, State};
+use rocket::{State, serde::json::Json};
 
 /// # Report Data
 #[derive(Validate, Deserialize, JsonSchema)]

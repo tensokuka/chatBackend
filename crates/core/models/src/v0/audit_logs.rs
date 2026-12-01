@@ -1,4 +1,6 @@
-use crate::v0::{Member, PartialChannel, PartialEmoji, PartialMember, PartialRole, PartialServer, User};
+use crate::v0::{
+    Member, PartialChannel, PartialEmoji, PartialMember, PartialRole, PartialServer, User,
+};
 use revolt_permissions::Override;
 
 auto_derived!(

@@ -1,9 +1,9 @@
 use revolt_database::{
+    AMQP, Database, User,
     util::{acker, permissions::DatabasePermissionQuery, reference::Reference},
-    Database, User, AMQP,
 };
 use revolt_permissions::PermissionQuery;
-use revolt_result::{create_error, Result};
+use revolt_result::{Result, create_error};
 use rocket::State;
 use rocket_empty::EmptyResponse;
 

@@ -1,7 +1,4 @@
-use crate::{
-    AppendMessage, FieldsMessage, Message, MessageQuery,
-    PartialMessage, ReferenceDb,
-};
+use crate::{AppendMessage, FieldsMessage, Message, MessageQuery, PartialMessage, ReferenceDb};
 use futures::future::try_join_all;
 use indexmap::IndexSet;
 use revolt_result::Result;

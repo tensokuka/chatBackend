@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use crate::{revolt_result::Result, RatelimitEvent, RatelimitEventType};
+use crate::{RatelimitEvent, RatelimitEventType, revolt_result::Result};
 
 #[cfg(feature = "mongodb")]
 mod mongodb;

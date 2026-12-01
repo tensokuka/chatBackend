@@ -1,13 +1,13 @@
 use revolt_database::{
+    AuditLogEntryAction, Database, RemovalIntention, User,
     util::{permissions::DatabasePermissionQuery, reference::Reference},
     voice::{
-        get_user_voice_channel_in_server, remove_user_from_voice_channel, UserVoiceChannel,
-        VoiceClient,
+        UserVoiceChannel, VoiceClient, get_user_voice_channel_in_server,
+        remove_user_from_voice_channel,
     },
-    AuditLogEntryAction, Database, RemovalIntention, User,
 };
-use revolt_permissions::{calculate_server_permissions, ChannelPermission};
-use revolt_result::{create_error, Result};
+use revolt_permissions::{ChannelPermission, calculate_server_permissions};
+use revolt_result::{Result, create_error};
 use rocket::State;
 use rocket_empty::EmptyResponse;
 

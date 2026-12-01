@@ -1,10 +1,10 @@
 use revolt_database::{
+    Database, RemovalIntention, User,
     util::reference::Reference,
     voice::{
-        delete_voice_channel, get_user_voice_channel_in_server, remove_user_from_voice_channel,
-        UserVoiceChannel, VoiceClient,
+        UserVoiceChannel, VoiceClient, delete_voice_channel, get_user_voice_channel_in_server,
+        remove_user_from_voice_channel,
     },
-    Database, RemovalIntention, User,
 };
 use revolt_models::v0;
 use revolt_result::Result;

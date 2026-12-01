@@ -1,17 +1,30 @@
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 
 use super::client::Ping;
 
 #[derive(Serialize, Deserialize, Debug)]
 #[serde(tag = "type")]
 pub enum ClientMessage {
-    Authenticate { token: String },
-    BeginTyping { channel: String },
-    EndTyping { channel: String },
-    Subscribe { server_id: String },
-    Ping { data: Ping, responded: Option<()> },
+    Authenticate {
+        token: String,
+    },
+    BeginTyping {
+        channel: String,
+    },
+    EndTyping {
+        channel: String,
+    },
+    Subscribe {
+        server_id: String,
+    },
+    Ping {
+        data: Ping,
+        responded: Option<()>,
+    },
     /// Whether the device is in use, so push notifications can go to the
     /// user's other devices while it isn't. Connections count as in use
     /// until they say otherwise.
-    Activity { active: bool },
+    Activity {
+        active: bool,
+    },
 }

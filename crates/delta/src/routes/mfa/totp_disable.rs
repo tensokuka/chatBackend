@@ -1,6 +1,6 @@
 //! Disable TOTP 2FA.
 //! DELETE /mfa/totp
-use revolt_database::{Database, Account, ValidatedTicket, Totp};
+use revolt_database::{Account, Database, Totp, ValidatedTicket};
 use revolt_result::Result;
 use rocket::State;
 use rocket_empty::EmptyResponse;
@@ -36,8 +36,8 @@ mod tests {
         let ticket = MFATicket::new(account.id, true);
         ticket.save(&harness.db).await.unwrap();
 
-
-        let res = harness.client
+        let res = harness
+            .client
             .delete("/auth/mfa/totp")
             .header(Header::new("X-Session-Token", session.token.clone()))
             .header(Header::new("X-MFA-Ticket", ticket.token))

@@ -1,11 +1,11 @@
 use revolt_database::{
-    util::{permissions::DatabasePermissionQuery, reference::Reference},
     Database, User,
+    util::{permissions::DatabasePermissionQuery, reference::Reference},
 };
 use revolt_models::v0::{ResponseWebhook, Webhook};
-use revolt_permissions::{calculate_channel_permissions, ChannelPermission};
+use revolt_permissions::{ChannelPermission, calculate_channel_permissions};
 use revolt_result::Result;
-use rocket::{serde::json::Json, State};
+use rocket::{State, serde::json::Json};
 
 /// # Gets a webhook
 ///

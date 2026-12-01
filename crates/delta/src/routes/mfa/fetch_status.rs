@@ -1,8 +1,8 @@
 //! Fetch MFA status of an account.
 //! GET /mfa
 use revolt_database::Account;
-use revolt_result::Result;
 use revolt_models::v0;
+use revolt_result::Result;
 use rocket::serde::json::Json;
 
 /// # MFA Status
@@ -17,15 +17,16 @@ pub async fn fetch_status(account: Account) -> Result<Json<v0::MultiFactorStatus
 #[cfg(test)]
 mod tests {
     use crate::{rocket, util::test::TestHarness};
-    use rocket::http::{Header, Status};
     use revolt_models::v0;
+    use rocket::http::{Header, Status};
 
     #[rocket::async_test]
     async fn success() {
         let harness = TestHarness::new().await;
         let (_, session, _) = harness.new_user().await;
 
-        let res = harness.client
+        let res = harness
+            .client
             .get("/auth/mfa")
             .header(Header::new("X-Session-Token", session.token))
             .dispatch()

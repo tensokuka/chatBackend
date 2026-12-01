@@ -1,9 +1,9 @@
 use crate::{Account, Database, Session};
 use revolt_result::Error;
 use rocket::{
+    Request,
     http::Status,
     request::{FromRequest, Outcome},
-    Request,
 };
 
 #[rocket::async_trait]

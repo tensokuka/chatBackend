@@ -155,19 +155,16 @@ impl AMQP {
         Ok(())
     }
 
+    /// Push a plain notification to some users' devices
     pub async fn generic_message(
         &self,
-        user: &User,
-        title: String,
-        body: String,
-        icon: Option<String>,
+        users: Vec<String>,
+        notification: GenericPayload,
     ) -> Result<(), AMQPError> {
         let config = revolt_config::config().await;
-        let payload = GenericPayload {
-            title,
-            body,
-            icon,
-            user: user.to_owned(),
+        let payload = GenericMessagePayload {
+            users,
+            notification,
         };
         let payload = to_string(&payload).unwrap();
 

@@ -1,6 +1,6 @@
-use revolt_database::{util::reference::Reference, Database, PartialBot, User};
+use revolt_database::{Database, PartialBot, User, util::reference::Reference};
 use revolt_models::v0::{self, DataEditBot};
-use revolt_result::{create_error, Result};
+use revolt_result::{Result, create_error};
 use rocket::State;
 
 use rocket::serde::json::Json;
@@ -63,15 +63,8 @@ pub async fn edit_bot(
         ..Default::default()
     };
 
-    bot.update(
-        db,
-        partial,
-        remove
-            .into_iter()
-            .map(|v| v.into())
-            .collect(),
-    )
-    .await?;
+    bot.update(db, partial, remove.into_iter().map(|v| v.into()).collect())
+        .await?;
 
     Ok(Json(v0::BotWithUserResponse {
         bot: bot.into(),

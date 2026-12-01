@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use crate::{events::client::EventV1, Database, NotificationPrefs};
+use crate::{Database, NotificationPrefs, events::client::EventV1};
 
 use revolt_result::Result;
 

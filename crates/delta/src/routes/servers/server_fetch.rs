@@ -1,11 +1,11 @@
 use revolt_database::{
-    util::{permissions::DatabasePermissionQuery, reference::Reference},
     Database, User,
+    util::{permissions::DatabasePermissionQuery, reference::Reference},
 };
 use revolt_models::v0;
-use revolt_permissions::{calculate_channel_permissions, ChannelPermission, PermissionQuery};
-use revolt_result::{create_error, Result};
-use rocket::{serde::json::Json, State};
+use revolt_permissions::{ChannelPermission, PermissionQuery, calculate_channel_permissions};
+use revolt_result::{Result, create_error};
+use rocket::{State, serde::json::Json};
 
 /// # Fetch Server
 ///

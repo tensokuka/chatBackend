@@ -1,9 +1,9 @@
 use revolt_database::FieldsUser;
-use revolt_database::{util::reference::Reference, Database, File, PartialUser, User};
+use revolt_database::{Database, File, PartialUser, User, util::reference::Reference};
 use revolt_models::v0;
-use revolt_result::{create_error, Result};
-use rocket::serde::json::Json;
+use revolt_result::{Result, create_error};
 use rocket::State;
+use rocket::serde::json::Json;
 use validator::Validate;
 
 /// # Edit User

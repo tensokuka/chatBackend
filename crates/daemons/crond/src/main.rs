@@ -2,7 +2,7 @@ use std::{future::Future, panic::AssertUnwindSafe, time::Duration};
 
 use futures::FutureExt;
 use revolt_config::{capture_error, configure};
-use revolt_database::{Database, DatabaseInfo, AMQP};
+use revolt_database::{AMQP, Database, DatabaseInfo};
 use revolt_result::Result;
 use tasks::*;
 use tokio::{join, time::sleep};
@@ -48,5 +48,6 @@ async fn main() {
         cron_task_wrapper(delete_accounts::task, db.clone(), amqp.clone()),
         cron_task_wrapper(acks::task, db.clone(), amqp.clone()),
         cron_task_wrapper(delete_expired_invites::task, db.clone(), amqp.clone()),
+        cron_task_wrapper(calendar_reminders::task, db.clone(), amqp.clone()),
     );
 }

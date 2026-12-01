@@ -1,7 +1,7 @@
 use super::AbstractChannels;
 use crate::{
-    util::ChunkedDatabaseGenerator, AbstractServers, Channel, FieldsChannel, IntoDocumentPath,
-    MongoDb, PartialChannel,
+    AbstractServers, Channel, FieldsChannel, IntoDocumentPath, MongoDb, PartialChannel,
+    util::ChunkedDatabaseGenerator,
 };
 use bson::{Bson, Document};
 use futures::StreamExt;

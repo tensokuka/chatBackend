@@ -1,7 +1,7 @@
-use revolt_database::{util::reference::Reference, Database, User};
+use revolt_database::{Database, User, util::reference::Reference};
 use revolt_models::v0::FetchBotResponse;
-use revolt_result::{create_error, Result};
-use rocket::{serde::json::Json, State};
+use revolt_result::{Result, create_error};
+use rocket::{State, serde::json::Json};
 
 /// # Fetch Bot
 ///

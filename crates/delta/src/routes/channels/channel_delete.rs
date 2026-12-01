@@ -1,14 +1,14 @@
 use revolt_database::{
+    AMQP, AuditLogEntryAction, Channel, Database, PartialChannel, User,
     util::{permissions::DatabasePermissionQuery, reference::Reference},
     voice::{
-        delete_voice_channel, is_in_voice_channel, remove_user_from_voice_channel,
-        UserVoiceChannel, VoiceClient,
+        UserVoiceChannel, VoiceClient, delete_voice_channel, is_in_voice_channel,
+        remove_user_from_voice_channel,
     },
-    AuditLogEntryAction, Channel, Database, PartialChannel, User, AMQP,
 };
 use revolt_models::v0;
-use revolt_permissions::{calculate_channel_permissions, ChannelPermission};
-use revolt_result::{create_error, Result};
+use revolt_permissions::{ChannelPermission, calculate_channel_permissions};
+use revolt_result::{Result, create_error};
 use rocket::State;
 use rocket_empty::EmptyResponse;
 
@@ -86,11 +86,11 @@ pub async fn delete(
 
 #[cfg(test)]
 mod test {
+    use crate::util::test::PubSubTestHelper;
     use crate::{rocket, util::test::TestHarness};
-    use revolt_database::{events::client::EventV1, Channel};
+    use revolt_database::{Channel, events::client::EventV1};
     use revolt_models::v0::DataCreateGroup;
     use rocket::http::{Header, Status};
-    use crate::util::test::PubSubTestHelper;
 
     #[rocket::async_test]
     async fn success_delete_group() {
@@ -120,7 +120,7 @@ mod test {
         drop(response);
 
         pubsub
-            .wait_for_event( |event| match event {
+            .wait_for_event(|event| match event {
                 EventV1::ChannelDelete { id, .. } => id == group.id(),
                 _ => false,
             })

@@ -1,14 +1,14 @@
+use crate::routes::channels::webhook_fetch_all::fetch_webhooks;
 use revolt_database::{
-    util::{permissions::DatabasePermissionQuery, reference::Reference},
     AuditLogEntryAction, Channel, Database, File, User, Webhook,
+    util::{permissions::DatabasePermissionQuery, reference::Reference},
 };
 use revolt_models::v0;
 use revolt_permissions::{
-    calculate_channel_permissions, ChannelPermission, DEFAULT_WEBHOOK_PERMISSIONS,
+    ChannelPermission, DEFAULT_WEBHOOK_PERMISSIONS, calculate_channel_permissions,
 };
-use crate::routes::channels::webhook_fetch_all::fetch_webhooks;
-use revolt_result::{create_error, Result};
-use rocket::{serde::json::Json, State};
+use revolt_result::{Result, create_error};
+use rocket::{State, serde::json::Json};
 use ulid::Ulid;
 use validator::Validate;
 
@@ -80,11 +80,11 @@ pub async fn create_webhook(
 mod tests {
     use super::*;
     use crate::{rocket, util::test::TestHarness};
+    use revolt_database::util::reference::Reference;
     use revolt_database::{Member, Server};
     use revolt_models::v0;
-    use rocket::http::{Header, Status};
-    use revolt_database::util::reference::Reference;
     use rocket::State;
+    use rocket::http::{Header, Status};
 
     #[rocket::async_test]
     async fn create_webhook_success() {
@@ -152,7 +152,10 @@ mod tests {
         let response = harness
             .client
             .post(format!("/channels/{}/webhooks", channel.id()))
-            .header(Header::new("x-session-token", unpriv_session.token.to_string()))
+            .header(Header::new(
+                "x-session-token",
+                unpriv_session.token.to_string(),
+            ))
             .json(&v0::CreateWebhookBody {
                 name: "Unauthorized Webhook".to_string(),
                 avatar: None,

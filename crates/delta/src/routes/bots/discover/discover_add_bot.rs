@@ -1,8 +1,8 @@
 use revolt_config::config;
-use revolt_database::{util::reference::Reference, Database, DiscoverRequestType, User};
+use revolt_database::{Database, DiscoverRequestType, User, util::reference::Reference};
 use rocket_empty::EmptyResponse;
 
-use revolt_result::{create_error, Result};
+use revolt_result::{Result, create_error};
 use rocket::State;
 
 /// # Add bot to Discover

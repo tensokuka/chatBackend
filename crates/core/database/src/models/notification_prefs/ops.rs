@@ -13,7 +13,7 @@ pub trait AbstractNotificationPrefs: Sync + Send {
 
     /// Fetch the preferences of the given users; users without any are left out
     async fn fetch_notification_prefs(&self, user_ids: &[String])
-        -> Result<Vec<NotificationPrefs>>;
+    -> Result<Vec<NotificationPrefs>>;
 
     /// Users whose choice for a channel is All: set on the channel itself, or
     /// on its server without the channel overriding it

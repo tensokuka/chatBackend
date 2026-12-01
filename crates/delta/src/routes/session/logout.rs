@@ -16,11 +16,11 @@ pub async fn logout(db: &State<Database>, session: Session) -> Result<EmptyRespo
 
 #[cfg(test)]
 mod tests {
+    use crate::util::test::PubSubTestHelper;
     use crate::{rocket, util::test::TestHarness};
     use revolt_database::events::client::EventV1;
     use revolt_result::ErrorType;
     use rocket::http::{Header, Status};
-    use crate::util::test::PubSubTestHelper;
 
     #[rocket::async_test]
     async fn success() {
@@ -28,7 +28,8 @@ mod tests {
         let (_, session, _) = harness.new_user().await;
         let mut pubsub = PubSubTestHelper::new(&format!("{}!", &session.user_id)).await;
 
-        let res = harness.client
+        let res = harness
+            .client
             .post("/auth/session/logout")
             .header(Header::new("X-Session-Token", session.token))
             .dispatch()
@@ -37,14 +38,18 @@ mod tests {
         assert_eq!(res.status(), Status::NoContent);
         drop(res);
         assert!(matches!(
-            harness.db
+            harness
+                .db
                 .fetch_session(&session.id)
                 .await
-                .unwrap_err().error_type,
+                .unwrap_err()
+                .error_type,
             ErrorType::UnknownUser
         ));
 
-        let event = pubsub.wait_for_event(|evt| matches!(evt, EventV1::DeleteSession { .. })).await;
+        let event = pubsub
+            .wait_for_event(|evt| matches!(evt, EventV1::DeleteSession { .. }))
+            .await;
         if let EventV1::DeleteSession {
             user_id,
             session_id,
@@ -61,7 +66,8 @@ mod tests {
     async fn fail_invalid_session() {
         let harness = TestHarness::new().await;
 
-        let res = harness.client
+        let res = harness
+            .client
             .post("/auth/session/logout")
             .header(Header::new("X-Session-Token", "invalid"))
             .dispatch()

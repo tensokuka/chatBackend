@@ -1,5 +1,5 @@
 use crate::{
-    revolt_result::Result, util::ChunkedDatabaseGenerator, Channel, FieldsChannel, PartialChannel,
+    Channel, FieldsChannel, PartialChannel, revolt_result::Result, util::ChunkedDatabaseGenerator,
 };
 use revolt_permissions::OverrideField;
 

@@ -150,6 +150,10 @@ auto_derived!(
         pub note: String,
         /// When they last answered, in Unix milliseconds
         pub updated_at: i64,
+        /// Their own reminders for this event, in minutes before it starts,
+        /// instead of their defaults; empty turns reminders off
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub reminders: Option<Vec<u32>>,
     }
 
     /// Whether someone can make a candidate date
@@ -321,8 +325,84 @@ auto_derived!(
         pub end: Option<i64>,
     }
 
+    /// A user's reminder and notification settings
+    pub struct CalendarPrefs {
+        /// User id
+        #[serde(rename = "_id")]
+        pub user: String,
+        /// IANA timezone that times in notifications are written in
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub timezone: Option<String>,
+        /// Whether times are written with a 12-hour clock
+        #[serde(default)]
+        pub hour12: bool,
+        /// Reminders for events they're going to, in minutes before the start
+        pub going: Vec<u32>,
+        /// Reminders for events they might go to, in minutes before the start
+        pub maybe: Vec<u32>,
+        /// Also remind them on the day, at this local time ("HH:MM")
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub morning_of: Option<String>,
+        /// Notify them when an event they answered is confirmed, moved or
+        /// cancelled
+        pub changes: bool,
+        /// Remind them to vote before voting closes
+        pub vote_nudge: bool,
+    }
+
+    /// Optional fields that can be cleared from calendar prefs
+    #[derive(Copy)]
+    pub enum FieldsCalendarPrefs {
+        Timezone,
+        MorningOf,
+    }
+
+    /// Changes to a user's calendar prefs
+    #[cfg_attr(feature = "validator", derive(Validate))]
+    #[derive(Default)]
+    pub struct DataEditCalendarPrefs {
+        #[cfg_attr(feature = "validator", validate(length(min = 1, max = 64)))]
+        pub timezone: Option<String>,
+        pub hour12: Option<bool>,
+        #[cfg_attr(feature = "validator", validate(length(max = 5)))]
+        pub going: Option<Vec<u32>>,
+        #[cfg_attr(feature = "validator", validate(length(max = 5)))]
+        pub maybe: Option<Vec<u32>>,
+        #[cfg_attr(feature = "validator", validate(length(equal = 5)))]
+        pub morning_of: Option<String>,
+        pub changes: Option<bool>,
+        pub vote_nudge: Option<bool>,
+        /// Fields to clear
+        #[serde(default)]
+        pub remove: Vec<FieldsCalendarPrefs>,
+    }
+
+    /// Your reminders for one event; none means use your defaults
+    #[cfg_attr(feature = "validator", derive(Validate))]
+    pub struct DataCalendarReminders {
+        #[cfg_attr(feature = "validator", validate(length(max = 5)))]
+        pub reminders: Option<Vec<u32>>,
+    }
+
     /// New calendar settings; a missing channel clears it
     pub struct DataEditCalendarSettings {
         pub events_channel: Option<String>,
     }
 );
+
+impl CalendarPrefs {
+    /// Settings for someone who never changed them: going → a day and two
+    /// hours before, maybe → a day before, notices and vote nudges on
+    pub fn defaults(user: &str) -> Self {
+        CalendarPrefs {
+            user: user.to_string(),
+            timezone: None,
+            hour12: false,
+            going: vec![24 * 60, 2 * 60],
+            maybe: vec![24 * 60],
+            morning_of: None,
+            changes: true,
+            vote_nudge: true,
+        }
+    }
+}

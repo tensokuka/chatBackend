@@ -1,4 +1,4 @@
-use crate::{if_false, Database};
+use crate::{Database, if_false};
 use revolt_result::Result;
 
 auto_derived_partial!(

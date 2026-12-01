@@ -1,7 +1,7 @@
-use revolt_database::{edit_feature_flag, is_flag_admin, Database, FeatureFlag, User};
+use revolt_database::{Database, FeatureFlag, User, edit_feature_flag, is_flag_admin};
 use revolt_models::v0;
-use revolt_result::{create_error, Result};
-use rocket::{serde::json::Json, State};
+use revolt_result::{Result, create_error};
+use rocket::{State, serde::json::Json};
 
 /// Most testers that can be added or removed in one edit
 const MAX_TESTERS_PER_EDIT: usize = 100;

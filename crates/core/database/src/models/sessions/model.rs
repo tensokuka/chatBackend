@@ -1,6 +1,6 @@
 use iso8601_timestamp::Timestamp;
 
-use crate::{events::client::EventV1, Database};
+use crate::{Database, events::client::EventV1};
 use revolt_result::Result;
 
 auto_derived_partial!(

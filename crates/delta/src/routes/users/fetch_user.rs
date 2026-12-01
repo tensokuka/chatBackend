@@ -1,19 +1,23 @@
 use revolt_database::{
-    util::{permissions::DatabasePermissionQuery, reference::Reference},
     Database, User,
+    util::{permissions::DatabasePermissionQuery, reference::Reference},
 };
 use revolt_models::v0;
 
-use revolt_permissions::{calculate_user_permissions, UserPermission};
+use revolt_permissions::{UserPermission, calculate_user_permissions};
 use revolt_result::Result;
-use rocket::{serde::json::Json, State};
+use rocket::{State, serde::json::Json};
 
 /// # Fetch User
 ///
 /// Retrieve a user's information.
 #[openapi(tag = "User Information")]
 #[get("/<target>")]
-pub async fn fetch(db: &State<Database>, user: User, target: Reference<'_>) -> Result<Json<v0::User>> {
+pub async fn fetch(
+    db: &State<Database>,
+    user: User,
+    target: Reference<'_>,
+) -> Result<Json<v0::User>> {
     if user.id == target.id {
         return Ok(Json(user.into_self(false).await));
     }

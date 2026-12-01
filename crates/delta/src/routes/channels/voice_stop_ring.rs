@@ -1,9 +1,9 @@
 use revolt_database::{
+    AMQP, Channel, Database, User,
     util::reference::Reference,
-    voice::{get_voice_state, UserVoiceChannel, VoiceClient},
-    Channel, Database, User, AMQP,
+    voice::{UserVoiceChannel, VoiceClient, get_voice_state},
 };
-use revolt_result::{create_error, Result, ToRevoltError};
+use revolt_result::{Result, ToRevoltError, create_error};
 
 use rocket::State;
 use rocket_empty::EmptyResponse;

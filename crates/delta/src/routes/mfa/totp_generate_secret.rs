@@ -1,11 +1,10 @@
 //! Generate a new secret for TOTP.
 //! POST /mfa/totp
-use revolt_result::Result;
+use revolt_database::{Account, Database, ValidatedTicket};
 use revolt_models::v0;
-use revolt_database::{Database, Account, ValidatedTicket};
-use rocket::serde::json::Json;
+use revolt_result::Result;
 use rocket::State;
-
+use rocket::serde::json::Json;
 
 /// # Generate TOTP Secret
 ///
@@ -31,8 +30,8 @@ pub async fn totp_generate_secret(
 mod tests {
     use crate::{rocket, util::test::TestHarness};
     use revolt_database::{MFATicket, Totp};
-    use rocket::http::{Header, Status};
     use revolt_models::v0;
+    use rocket::http::{Header, Status};
 
     #[rocket::async_test]
     async fn success() {
@@ -42,7 +41,8 @@ mod tests {
         let ticket = MFATicket::new(account.id.to_string(), true);
         ticket.save(&harness.db).await.unwrap();
 
-        let res = harness.client
+        let res = harness
+            .client
             .post("/auth/mfa/totp")
             .header(Header::new("X-Session-Token", session.token))
             .header(Header::new("X-MFA-Ticket", ticket.token))
@@ -51,7 +51,11 @@ mod tests {
 
         assert_eq!(res.status(), Status::Ok);
 
-        let secret = res.into_json::<v0::ResponseTotpSecret>().await.unwrap().secret;
+        let secret = res
+            .into_json::<v0::ResponseTotpSecret>()
+            .await
+            .unwrap()
+            .secret;
 
         let account = harness.db.fetch_account(&account.id).await.unwrap();
         assert_eq!(account.mfa.totp_token, Totp::Pending { secret });

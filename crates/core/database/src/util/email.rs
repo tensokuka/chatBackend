@@ -1,11 +1,11 @@
 use std::{collections::HashSet, sync::LazyLock};
 
 use lettre::{
-    transport::smtp::{authentication::Credentials, client::Tls},
     SmtpTransport,
+    transport::smtp::{authentication::Credentials, client::Tls},
 };
 use regex::Regex;
-use revolt_config::{config, ApiSmtp};
+use revolt_config::{ApiSmtp, config};
 use revolt_result::Result;
 
 static SPLIT: LazyLock<Regex> = LazyLock::new(|| Regex::new("([^@]+)(@.+)").unwrap());

@@ -1,12 +1,12 @@
-use bson::{to_document, Document};
+use bson::{Document, to_document};
 use futures::TryStreamExt;
-use mongodb::options::ReplaceOptions;
+use mongodb::options::{ReplaceOptions, ReturnDocument};
 use revolt_models::v0::{
-    CalendarEvent, CalendarRsvp, CalendarRsvpKey, CalendarSettings, CalendarVote,
+    CalendarEvent, CalendarPrefs, CalendarRsvp, CalendarRsvpKey, CalendarSettings, CalendarVote,
 };
 use revolt_result::Result;
 
-use crate::MongoDb;
+use crate::{CalendarReminder, MongoDb};
 
 use super::AbstractCalendar;
 
@@ -14,6 +14,8 @@ static EVENTS: &str = "calendar_events";
 static RSVPS: &str = "calendar_rsvps";
 static SETTINGS: &str = "calendar_settings";
 static VOTES: &str = "calendar_votes";
+static PREFS: &str = "calendar_prefs";
+static REMINDERS: &str = "calendar_reminders";
 
 /// Match an RSVP by its whole `_id`. Upserts need the exact id; matching
 /// `_id.event` and `_id.user` separately fails ("must be exactly specified").
@@ -99,6 +101,10 @@ impl AbstractCalendar for MongoDb {
             .delete_many(doc! { "_id.event": id })
             .await
             .map_err(|_| create_database_error!("delete_many", VOTES))?;
+        self.col::<Document>(REMINDERS)
+            .delete_many(doc! { "event": id })
+            .await
+            .map_err(|_| create_database_error!("delete_many", REMINDERS))?;
         query!(self, delete_one_by_id, EVENTS, id).map(|_| ())
     }
 
@@ -167,5 +173,95 @@ impl AbstractCalendar for MongoDb {
     async fn set_calendar_settings(&self, settings: &CalendarSettings) -> Result<()> {
         self.replace_upsert(SETTINGS, doc! { "_id": &settings.server }, settings)
             .await
+    }
+
+    async fn fetch_calendar_prefs(&self, user: &str) -> Result<CalendarPrefs> {
+        Ok(query!(self, find_one_by_id, PREFS, user)?
+            .unwrap_or_else(|| CalendarPrefs::defaults(user)))
+    }
+
+    async fn fetch_calendar_prefs_many(&self, users: &[String]) -> Result<Vec<CalendarPrefs>> {
+        if users.is_empty() {
+            return Ok(vec![]);
+        }
+
+        query!(self, find, PREFS, doc! { "_id": { "$in": users } })
+    }
+
+    async fn set_calendar_prefs(&self, prefs: &CalendarPrefs) -> Result<()> {
+        self.replace_upsert(PREFS, doc! { "_id": &prefs.user }, prefs)
+            .await
+    }
+
+    async fn insert_calendar_reminders(&self, reminders: &[CalendarReminder]) -> Result<()> {
+        for reminder in reminders {
+            let document = to_document(reminder)
+                .map_err(|_| create_database_error!("to_document", REMINDERS))?;
+            self.col::<Document>(REMINDERS)
+                .update_one(
+                    doc! { "_id": &reminder.id },
+                    doc! { "$setOnInsert": document },
+                )
+                .upsert(true)
+                .await
+                .map_err(|_| create_database_error!("update_one", REMINDERS))?;
+        }
+        Ok(())
+    }
+
+    async fn fetch_calendar_reminders(&self, event: &str) -> Result<Vec<CalendarReminder>> {
+        self.col::<CalendarReminder>(REMINDERS)
+            .find(doc! { "event": event })
+            .sort(doc! { "fire_at": 1 })
+            .await
+            .map_err(|_| create_database_error!("find", REMINDERS))?
+            .try_collect()
+            .await
+            .map_err(|_| create_database_error!("collect", REMINDERS))
+    }
+
+    async fn delete_pending_calendar_reminders(
+        &self,
+        event: &str,
+        user: Option<&str>,
+    ) -> Result<()> {
+        let mut filter = doc! { "event": event, "state": "pending" };
+        if let Some(user) = user {
+            filter.insert("user", user);
+        }
+
+        self.col::<Document>(REMINDERS)
+            .delete_many(filter)
+            .await
+            .map(|_| ())
+            .map_err(|_| create_database_error!("delete_many", REMINDERS))
+    }
+
+    async fn claim_calendar_reminder(&self, now: i64) -> Result<Option<CalendarReminder>> {
+        self.col::<CalendarReminder>(REMINDERS)
+            .find_one_and_update(
+                doc! { "state": "pending", "fire_at": { "$lte": now } },
+                doc! { "$set": { "state": "sent" } },
+            )
+            .sort(doc! { "fire_at": 1 })
+            .return_document(ReturnDocument::After)
+            .await
+            .map_err(|_| create_database_error!("find_one_and_update", REMINDERS))
+    }
+
+    async fn skip_calendar_reminder(&self, id: &str) -> Result<()> {
+        self.col::<Document>(REMINDERS)
+            .update_one(doc! { "_id": id }, doc! { "$set": { "state": "skipped" } })
+            .await
+            .map(|_| ())
+            .map_err(|_| create_database_error!("update_one", REMINDERS))
+    }
+
+    async fn delete_old_calendar_reminders(&self, before: i64) -> Result<u64> {
+        self.col::<Document>(REMINDERS)
+            .delete_many(doc! { "state": { "$ne": "pending" }, "fire_at": { "$lt": before } })
+            .await
+            .map(|result| result.deleted_count)
+            .map_err(|_| create_database_error!("delete_many", REMINDERS))
     }
 }

@@ -1,5 +1,5 @@
 use revolt_database::{Database, Session};
-use revolt_result::{create_database_error, Result};
+use revolt_result::{Result, create_database_error};
 use rocket_empty::EmptyResponse;
 
 use rocket::State;

@@ -1,12 +1,12 @@
 use revolt_database::util::permissions::DatabasePermissionQuery;
-use revolt_database::{util::reference::Reference, Database, User};
-use revolt_database::{Member, PartialMember, PartialRole, Role, AMQP, AuditLogEntryAction};
-use revolt_database::voice::{sync_voice_permissions, VoiceClient};
+use revolt_database::voice::{VoiceClient, sync_voice_permissions};
+use revolt_database::{AMQP, AuditLogEntryAction, Member, PartialMember, PartialRole, Role};
+use revolt_database::{Database, User, util::reference::Reference};
 use revolt_models::v0;
 use revolt_permissions::{
-    calculate_channel_permissions, calculate_server_permissions, ChannelPermission, Override,
+    ChannelPermission, Override, calculate_channel_permissions, calculate_server_permissions,
 };
-use revolt_result::{create_error, Result};
+use revolt_result::{Result, create_error};
 use rocket::State;
 
 use rocket::serde::json::Json;
@@ -63,7 +63,13 @@ pub async fn invite_bot(
                     .throw_permission_override(Override::default(), &requested)
                     .await?;
 
-                let mut role = Role::create_managed(db, &server, bot_user.username.clone(), bot_user.id.clone()).await?;
+                let mut role = Role::create_managed(
+                    db,
+                    &server,
+                    bot_user.username.clone(),
+                    bot_user.id.clone(),
+                )
+                .await?;
 
                 role.update(
                     db,
@@ -75,14 +81,14 @@ pub async fn invite_bot(
                     },
                     vec![],
                 )
-                    .await?;
+                .await?;
 
                 AuditLogEntryAction::RoleCreate {
                     role: role.id.clone(),
                     name: role.name.clone(),
                 }
-                    .insert(db, server.id.clone(), reason, user.id.clone(), None)
-                    .await;
+                .insert(db, server.id.clone(), reason, user.id.clone(), None)
+                .await;
 
                 member
                     .update(
@@ -116,11 +122,11 @@ pub async fn invite_bot(
 
 #[cfg(test)]
 mod test {
+    use crate::util::test::PubSubTestHelper;
     use crate::{rocket, util::test::TestHarness};
-    use revolt_database::{events::client::EventV1, Bot, Channel, Server};
+    use revolt_database::{Bot, Channel, Server, events::client::EventV1};
     use revolt_models::v0::{self, DataCreateServer};
     use rocket::http::{ContentType, Header, Status};
-    use crate::util::test::PubSubTestHelper;
 
     #[rocket::async_test]
     async fn invite_bot_to_group() {

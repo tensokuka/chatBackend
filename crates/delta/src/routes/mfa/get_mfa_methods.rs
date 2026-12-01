@@ -24,15 +24,16 @@ pub async fn get_mfa_methods(account: Account) -> Json<Vec<v0::MFAMethod>> {
 mod tests {
     use crate::{rocket, util::test::TestHarness};
     use revolt_database::Totp;
-    use rocket::http::{Header, Status};
     use revolt_models::v0;
+    use rocket::http::{Header, Status};
 
     #[rocket::async_test]
     async fn success() {
         let harness = TestHarness::new().await;
         let (_, session, _) = harness.new_user().await;
 
-        let res = harness.client
+        let res = harness
+            .client
             .get("/auth/mfa/methods")
             .header(Header::new("X-Session-Token", session.token))
             .dispatch()
@@ -56,7 +57,8 @@ mod tests {
         account.mfa.generate_recovery_codes();
         account.save(&harness.db).await.unwrap();
 
-        let res = harness.client
+        let res = harness
+            .client
             .get("/auth/mfa/methods")
             .header(Header::new("X-Session-Token", session.token))
             .dispatch()

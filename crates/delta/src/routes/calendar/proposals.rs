@@ -1,14 +1,15 @@
 use revolt_database::{
-    calendar_event_access, calendar_needs_vote, confirm_calendar_event, events::client::EventV1,
-    new_calendar_slot, now_ms, publish_calendar_event, reopen_calendar_event, seed_rsvps,
-    voting_open, Database, User, AMQP, MAX_SLOTS,
+    AMQP, CalendarNotice, Database, MAX_SLOTS, User, calendar_event_access, calendar_needs_vote,
+    calendar_participants, confirm_calendar_event, events::client::EventV1, new_calendar_slot,
+    notify_calendar_change, now_ms, publish_calendar_event, refresh_calendar_reminders,
+    reopen_calendar_event, seed_rsvps, voting_open,
 };
 use revolt_models::v0::{self, CalendarEventStatus, CalendarRsvpKey};
-use revolt_result::{create_error, Result};
-use rocket::{serde::json::Json, State};
+use revolt_result::{Result, create_error};
+use rocket::{State, serde::json::Json};
 use ulid::Ulid;
 
-use super::announce::{announce, Announcement};
+use super::announce::{Announcement, announce};
 
 /// # Vote on Calendar Event
 ///
@@ -221,6 +222,19 @@ pub async fn confirm(
     }
 
     announce(db, amqp, &user, &event, Announcement::Confirmed).await;
+    refresh_calendar_reminders(db, &event, None).await;
+
+    let people = calendar_participants(db, &event).await.unwrap_or_default();
+    notify_calendar_change(
+        db,
+        amqp,
+        &event,
+        CalendarNotice::Confirmed,
+        &user.id,
+        people,
+    )
+    .await;
+
     Ok(Json(v0::CalendarEventResponse {
         event,
         rsvps,
@@ -242,6 +256,9 @@ pub async fn reopen(
 ) -> Result<Json<v0::CalendarEvent>> {
     let (mut event, access) = calendar_event_access(db, &user, &id).await?;
     access.require_manage(&event, &user.id)?;
+
+    // Everyone who was coming hears about it, before their answers go
+    let people = calendar_participants(db, &event).await.unwrap_or_default();
 
     reopen_calendar_event(&mut event, Ulid::new().to_string(), now_ms())?;
     db.update_calendar_event(&event).await?;
@@ -265,6 +282,9 @@ pub async fn reopen(
     }
 
     announce(db, amqp, &user, &event, Announcement::Reopened).await;
+    refresh_calendar_reminders(db, &event, None).await;
+    notify_calendar_change(db, amqp, &event, CalendarNotice::Reopened, &user.id, people).await;
+
     Ok(Json(event))
 }
 

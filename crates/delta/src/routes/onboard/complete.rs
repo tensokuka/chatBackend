@@ -1,10 +1,10 @@
 use once_cell::sync::Lazy;
 use regex::Regex;
-use revolt_database::{Database, User, Session};
+use revolt_database::{Database, Session, User};
 use revolt_models::v0;
-use revolt_result::{create_error, Result};
+use revolt_result::{Result, create_error};
 
-use rocket::{serde::json::Json, State};
+use rocket::{State, serde::json::Json};
 use serde::{Deserialize, Serialize};
 use validator::Validate;
 

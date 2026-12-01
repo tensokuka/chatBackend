@@ -1,5 +1,5 @@
 use revolt_ratelimits::ratelimiter::RatelimitResolver;
-use rocket::{http::Method, Request};
+use rocket::{Request, http::Method};
 
 pub struct DeltaRatelimits;
 

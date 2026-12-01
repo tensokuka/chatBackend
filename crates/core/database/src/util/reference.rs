@@ -5,8 +5,8 @@ use revolt_result::Result;
 use rocket::request::FromParam;
 #[cfg(feature = "rocket-impl")]
 use schemars::{
-    schema::{InstanceType, Schema, SchemaObject, SingleOrVec},
     JsonSchema,
+    schema::{InstanceType, Schema, SchemaObject, SingleOrVec},
 };
 
 use crate::{

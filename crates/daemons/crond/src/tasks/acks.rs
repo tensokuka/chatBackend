@@ -1,14 +1,14 @@
 use futures_lite::stream::StreamExt;
 use lapin::{
+    ConnectionBuilder, ConnectionProperties, ExchangeKind,
     options::*,
     types::FieldTable,
     uri::{AMQPAuthority, AMQPQueryString, AMQPUri, AMQPUserInfo},
-    ConnectionBuilder, ConnectionProperties, ExchangeKind,
 };
 use log::{debug, info};
-use redis_kiss::{get_connection, AsyncCommands, Conn as RedisConnection};
+use redis_kiss::{AsyncCommands, Conn as RedisConnection, get_connection};
 use revolt_config::config;
-use revolt_database::{events::rabbit::AckEventPayload, Database, AMQP};
+use revolt_database::{AMQP, Database, events::rabbit::AckEventPayload};
 use revolt_result::{Result, ToRevoltError};
 use serde_json;
 

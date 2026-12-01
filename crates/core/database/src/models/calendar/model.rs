@@ -3,7 +3,7 @@ use revolt_models::v0::{
     CalendarSlot, CalendarVote, CalendarVoteChoice, DataCalendarSlot, DataCreateCalendarEvent,
     DataEditCalendarEvent, FieldsCalendarEvent,
 };
-use revolt_result::{create_error, Result};
+use revolt_result::{Result, create_error};
 
 const DAY: i64 = 86_400_000;
 
@@ -341,6 +341,7 @@ pub fn seed_rsvps(
                 guests: 0,
                 note: String::new(),
                 updated_at: now,
+                reminders: None,
             })
         })
         .collect()
@@ -490,25 +491,29 @@ mod tests {
     #[test]
     fn proposal_dates_cant_be_edited_directly() {
         let mut event = proposal();
-        assert!(apply_calendar_edit(
-            &mut event,
-            DataEditCalendarEvent {
-                start: Some(5),
-                ..Default::default()
-            },
-            5,
-        )
-        .is_err());
+        assert!(
+            apply_calendar_edit(
+                &mut event,
+                DataEditCalendarEvent {
+                    start: Some(5),
+                    ..Default::default()
+                },
+                5,
+            )
+            .is_err()
+        );
         // Switching to all-day would leave the slots at odd times
-        assert!(apply_calendar_edit(
-            &mut event,
-            DataEditCalendarEvent {
-                all_day: Some(true),
-                ..Default::default()
-            },
-            5,
-        )
-        .is_err());
+        assert!(
+            apply_calendar_edit(
+                &mut event,
+                DataEditCalendarEvent {
+                    all_day: Some(true),
+                    ..Default::default()
+                },
+                5,
+            )
+            .is_err()
+        );
     }
 
     #[test]
@@ -616,15 +621,17 @@ mod tests {
     #[test]
     fn invalid_edit_is_rejected() {
         let mut event = event();
-        assert!(apply_calendar_edit(
-            &mut event,
-            DataEditCalendarEvent {
-                end: Some(0),
-                ..Default::default()
-            },
-            5,
-        )
-        .is_err());
+        assert!(
+            apply_calendar_edit(
+                &mut event,
+                DataEditCalendarEvent {
+                    end: Some(0),
+                    ..Default::default()
+                },
+                5,
+            )
+            .is_err()
+        );
     }
 
     #[test]

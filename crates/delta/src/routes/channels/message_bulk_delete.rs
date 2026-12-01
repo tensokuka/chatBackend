@@ -1,13 +1,13 @@
 use std::time::Duration;
 
 use revolt_database::{
-    util::{permissions::DatabasePermissionQuery, reference::Reference},
     AuditLogEntryAction, Database, Message, User,
+    util::{permissions::DatabasePermissionQuery, reference::Reference},
 };
 use revolt_models::v0;
-use revolt_permissions::{calculate_channel_permissions, ChannelPermission};
-use revolt_result::{create_error, Result};
-use rocket::{serde::json::Json, State};
+use revolt_permissions::{ChannelPermission, calculate_channel_permissions};
+use revolt_result::{Result, create_error};
+use rocket::{State, serde::json::Json};
 use rocket_empty::EmptyResponse;
 use validator::Validate;
 
@@ -42,7 +42,8 @@ pub async fn bulk_delete_messages(
             .datetime()
             .elapsed()
             .expect("Time went backwards")
-            > Duration::from_hours(7 * 24)  // 7 days
+            > Duration::from_hours(7 * 24)
+        // 7 days
         {
             return Err(create_error!(InvalidOperation));
         }

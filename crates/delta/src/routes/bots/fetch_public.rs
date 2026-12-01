@@ -1,9 +1,9 @@
-use revolt_database::{util::reference::Reference, Database, User};
+use revolt_database::{Database, User, util::reference::Reference};
 use revolt_models::v0::PublicBot;
-use revolt_result::{create_error, Result};
+use revolt_result::{Result, create_error};
 
-use rocket::serde::json::Json;
 use rocket::State;
+use rocket::serde::json::Json;
 
 /// # Fetch Public Bot
 ///

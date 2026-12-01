@@ -26,10 +26,7 @@ pub mod rocket {
 
 #[cfg(feature = "axum-impl")]
 pub mod axum {
-    use axum::{
-        extract::ConnectInfo,
-        http::request::Parts,
-    };
+    use axum::{extract::ConnectInfo, http::request::Parts};
     use revolt_config::config;
     use std::net::SocketAddr;
 

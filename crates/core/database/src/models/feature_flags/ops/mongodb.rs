@@ -1,4 +1,4 @@
-use bson::{to_document, Document};
+use bson::{Document, to_document};
 use mongodb::options::ReplaceOptions;
 use revolt_result::Result;
 
@@ -15,7 +15,8 @@ impl AbstractFeatureFlags for MongoDb {
     }
 
     async fn set_feature_flag(&self, state: &FeatureFlagState) -> Result<()> {
-        let document = to_document(state).map_err(|_| create_database_error!("to_document", COL))?;
+        let document =
+            to_document(state).map_err(|_| create_database_error!("to_document", COL))?;
         self.col::<Document>(COL)
             .replace_one(doc! { "_id": &state.id }, document)
             .with_options(ReplaceOptions::builder().upsert(true).build())

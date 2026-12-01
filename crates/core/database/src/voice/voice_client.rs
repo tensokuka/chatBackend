@@ -1,16 +1,16 @@
 use crate::{
+    Database,
     models::{Channel, User},
     voice::RoomMetadata,
-    Database,
 };
 use livekit_api::{
     access_token::{AccessToken, VideoGrants},
     services::room::{CreateRoomOptions, RoomClient as InnerRoomClient, UpdateParticipantOptions},
 };
 use livekit_protocol::{ParticipantInfo, ParticipantPermission, Room};
-use revolt_config::{config, LiveKitNode};
+use revolt_config::{LiveKitNode, config};
 use revolt_permissions::{ChannelPermission, PermissionValue};
-use revolt_result::{create_error, Result, ToRevoltError};
+use revolt_result::{Result, ToRevoltError, create_error};
 use std::{collections::HashMap, time::Duration};
 
 use super::get_allowed_sources;

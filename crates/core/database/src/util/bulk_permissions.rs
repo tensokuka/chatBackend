@@ -1,8 +1,8 @@
 use std::{collections::HashMap, hash::RandomState};
 
 use revolt_permissions::{
-    ChannelPermission, ChannelType, Override, OverrideField, PermissionValue, ALLOW_IN_TIMEOUT,
-    DEFAULT_PERMISSION_DIRECT_MESSAGE,
+    ALLOW_IN_TIMEOUT, ChannelPermission, ChannelType, DEFAULT_PERMISSION_DIRECT_MESSAGE, Override,
+    OverrideField, PermissionValue,
 };
 
 use crate::{Channel, Database, Member, Server, User};
@@ -288,7 +288,8 @@ async fn calculate_members_permissions<'a>(
         }
 
         // Apply server role overrides
-        let mut server_roles = query.server
+        let mut server_roles = query
+            .server
             .roles
             .iter()
             .filter(|(id, _)| member.roles.contains(id))
