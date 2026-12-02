@@ -7609,6 +7609,7 @@ name = "revolt-delta"
 version = "0.16.0"
 dependencies = [
  "async-channel",
+ "axum",
  "bitfield",
  "chrono",
  "dashmap",

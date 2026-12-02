@@ -20,6 +20,7 @@ mod safety;
 mod servers;
 mod session;
 mod sync;
+mod tunes;
 mod users;
 mod webhooks;
 
@@ -39,6 +40,7 @@ pub fn mount(config: Settings, mut rocket: Rocket<Build>) -> Rocket<Build> {
             "/custom" => customisation::routes(),
             "/flags" => flags::routes(),
             "/calendar" => calendar::routes(),
+            "/tunes" => tunes::routes(),
             "/safety" => safety::routes(),
             "/auth/account" => account::routes(),
             "/auth/session" => session::routes(),
@@ -62,6 +64,7 @@ pub fn mount(config: Settings, mut rocket: Rocket<Build>) -> Rocket<Build> {
             "/custom" => customisation::routes(),
             "/flags" => flags::routes(),
             "/calendar" => calendar::routes(),
+            "/tunes" => tunes::routes(),
             "/safety" => safety::routes(),
             "/auth/account" => account::routes(),
             "/auth/session" => session::routes(),
