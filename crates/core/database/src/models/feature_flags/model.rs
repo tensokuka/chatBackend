@@ -11,16 +11,24 @@ const HISTORY_LENGTH: usize = 20;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FeatureFlag {
     Calendar,
+    Tunes,
+    TunesRequests,
 }
 
 impl FeatureFlag {
     /// Every flag, in the order the admin page shows them
-    pub const ALL: &'static [FeatureFlag] = &[FeatureFlag::Calendar];
+    pub const ALL: &'static [FeatureFlag] = &[
+        FeatureFlag::Calendar,
+        FeatureFlag::Tunes,
+        FeatureFlag::TunesRequests,
+    ];
 
     /// Key used in code, storage and the API
     pub fn key(self) -> &'static str {
         match self {
             FeatureFlag::Calendar => "calendar",
+            FeatureFlag::Tunes => "tunes",
+            FeatureFlag::TunesRequests => "tunes_requests",
         }
     }
 
@@ -28,6 +36,8 @@ impl FeatureFlag {
     pub fn name(self) -> &'static str {
         match self {
             FeatureFlag::Calendar => "Calendar & events",
+            FeatureFlag::Tunes => "Tunes",
+            FeatureFlag::TunesRequests => "Add music to Tunes",
         }
     }
 
@@ -37,7 +47,19 @@ impl FeatureFlag {
             FeatureFlag::Calendar => {
                 "Calendar page, event proposals with date voting, RSVPs, potluck sign-ups and reminders."
             }
+            FeatureFlag::Tunes => {
+                "Tunes page: search Apple Music, see what's in the library and the shared download queue."
+            }
+            FeatureFlag::TunesRequests => {
+                "Who may add releases to the Navidrome library and answer beets' questions about them. Needs Tunes too."
+            }
         }
+    }
+
+    /// Flags that are meant to stay at Testers for good, as a per-user
+    /// permission rather than a rollout
+    pub fn permanent(self) -> bool {
+        matches!(self, FeatureFlag::TunesRequests)
     }
 
     /// Look a flag up by its key
@@ -128,6 +150,7 @@ impl FeatureFlagState {
             key: flag.key().to_string(),
             name: flag.name().to_string(),
             description: flag.description().to_string(),
+            permanent: flag.permanent(),
             state: self.state,
             testers: self.testers,
             history: self.history,

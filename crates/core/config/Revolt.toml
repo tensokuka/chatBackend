@@ -356,6 +356,11 @@ terms_of_service = ""
 privacy_policy = ""
 guidelines = ""
 
+[tunes]
+# Tunes agent on the Navidrome host (see tunes-agent/). Empty = Tunes offline.
+agent_url = ""
+agent_token = ""
+
 [sentry]
 # Configuration for Sentry error reporting
 api = ""

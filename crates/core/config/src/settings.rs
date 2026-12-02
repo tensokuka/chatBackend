@@ -426,6 +426,33 @@ pub struct FeatureFlagAdmins {
     pub admin_role: String,
 }
 
+/// Where delta reaches the tunes agent (Apple Music downloads on the
+/// Navidrome host). Tunes routes answer 503 while `agent_url` is empty.
+#[derive(Deserialize, Clone, Default)]
+pub struct Tunes {
+    #[serde(default)]
+    pub agent_url: String,
+    #[serde(default)]
+    pub agent_token: String,
+}
+
+// Keep the token out of the config dump printed at startup
+impl std::fmt::Debug for Tunes {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Tunes")
+            .field("agent_url", &self.agent_url)
+            .field(
+                "agent_token",
+                &if self.agent_token.is_empty() {
+                    ""
+                } else {
+                    "<set>"
+                },
+            )
+            .finish()
+    }
+}
+
 #[derive(Deserialize, Debug, Clone)]
 pub struct Sentry {
     pub api: String,
@@ -448,6 +475,8 @@ pub struct Settings {
     pub january: January,
     pub files: Files,
     pub features: Features,
+    #[serde(default)]
+    pub tunes: Tunes,
     pub sentry: Sentry,
     pub production: bool,
     pub environment: String,

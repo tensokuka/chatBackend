@@ -43,7 +43,7 @@ iso8601-timestamp = { workspace = true }
 futures = { workspace = true }
 chrono = { workspace = true }
 async-channel = { workspace = true }
-reqwest = { workspace = true, features = ["json"] }
+reqwest = { workspace = true, features = ["json", "query"] }
 tokio = { workspace = true }
 
 # internal util
@@ -85,6 +85,7 @@ livekit-api = { workspace = true }
 livekit-protocol = { workspace = true }
 
 [dev-dependencies]
+axum = { workspace = true }
 revolt-config = { workspace = true, features = ["test"] }
 revolt-database = { workspace = true, features = ["test"] }
 

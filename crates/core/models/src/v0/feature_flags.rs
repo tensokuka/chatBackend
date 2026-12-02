@@ -45,6 +45,9 @@ auto_derived!(
         pub name: String,
         /// What the flag gates
         pub description: String,
+        /// Meant to stay at testers for good: a per-user permission
+        #[serde(default)]
+        pub permanent: bool,
         /// Current rollout
         pub state: FeatureFlagRollout,
         /// Users the flag is on for while the state is `testers`
