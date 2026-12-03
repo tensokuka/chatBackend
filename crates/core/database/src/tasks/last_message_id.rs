@@ -71,13 +71,18 @@ pub async fn worker(db: Database) {
         // Clear keys
         keys.clear();
 
-        // Queue incoming tasks.
+        // Queue incoming tasks. Each is committed on the next pass (about a
+        // second), still batching busy channels: clients that connect read
+        // last_message_id from the database, and a stale one makes them mark
+        // the channel read only up to an older message, leaving it unread on
+        // the user's other devices.
         while let Some(Data { channel, id, is_dm }) = Q.try_pop() {
             if let Some(task) = tasks.get_mut(&channel) {
                 task.data.id = id;
-                task.delay();
             } else {
-                tasks.insert(channel, DelayedTask::new(Task { id, is_dm }));
+                let mut task = DelayedTask::new(Task { id, is_dm });
+                task.run_immediately();
+                tasks.insert(channel, task);
             }
         }
 
