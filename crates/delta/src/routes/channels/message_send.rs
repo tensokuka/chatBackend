@@ -206,6 +206,58 @@ mod test {
     use revolt_result::ErrorType;
 
     #[rocket::async_test]
+    async fn sending_marks_message_read_for_sender() {
+        use crate::util::test::PubSubTestHelper;
+        use revolt_database::events::client::EventV1;
+        use rocket::http::{ContentType, Header, Status};
+
+        let harness = TestHarness::new().await;
+        let (_, session, user) = harness.new_user().await;
+        let mut pubsub = PubSubTestHelper::new(&format!("{}!", user.id)).await;
+
+        let group = Channel::create_group(
+            &harness.db,
+            v0::DataCreateGroup {
+                ..Default::default()
+            },
+            user.id.clone(),
+        )
+        .await
+        .expect("`Channel`");
+
+        let response = harness
+            .client
+            .post(format!("/channels/{}/messages", group.id()))
+            .header(Header::new("x-session-token", session.token.to_string()))
+            .header(ContentType::JSON)
+            .body(r#"{"content":"hello"}"#)
+            .dispatch()
+            .await;
+
+        assert_eq!(response.status(), Status::Ok);
+        let message: v0::Message = response.into_json().await.expect("`Message`");
+
+        let event = pubsub
+            .wait_for_event(|event| match event {
+                EventV1::ChannelAck { id, .. } => id == group.id(),
+                _ => false,
+            })
+            .await;
+
+        match event {
+            EventV1::ChannelAck {
+                user: acked_by,
+                message_id,
+                ..
+            } => {
+                assert_eq!(acked_by, user.id);
+                assert_eq!(message_id, message.id);
+            }
+            _ => unreachable!(),
+        };
+    }
+
+    #[rocket::async_test]
     async fn message_mention_constraints() {
         let harness = TestHarness::new().await;
         let (_, _, user) = harness.new_user().await;

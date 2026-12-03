@@ -692,7 +692,7 @@ impl Message {
     pub async fn send(
         &mut self,
         db: &Database,
-        _amqp: Option<&AMQP>, // this is optional mostly for tests.
+        amqp: Option<&AMQP>, // this is optional mostly for tests.
         author: MessageAuthor<'_>,
         user: Option<v0::User>,
         member: Option<v0::Member>,
@@ -708,6 +708,16 @@ impl Message {
             true,
         )
         .await?;
+
+        // Whoever sends a message has read the channel up to it, on every
+        // device, so it must never show as unread for them
+        if let (Some(amqp), MessageAuthor::User(sender)) = (amqp, &author) {
+            if sender.bot.is_none() {
+                if let Err(err) = channel.ack(&sender.id, &self.id, amqp).await {
+                    revolt_config::capture_error(&err);
+                }
+            }
+        }
 
         // Every message may notify someone: the push service decides who,
         // from each user's notification settings, status and activity
